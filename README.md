@@ -35,7 +35,7 @@
 
   [ 230V AC Two-Room Distribution Box ]
     ├── 1× ZMPT101B Voltage Ref (GPIO 34)
-    ├── 6× ZMCT103C Current Sensors ──► CD74HC4067 16-Ch Mux + 2×10kΩ Bias (GPIO 35)
+    ├── 6× ZMCT103C Current Sensors ──► CD74HC4067 16-Ch Mux + 2×47kΩ Bias (GPIO 35)
     ├── 6× 5V High-Trigger Relays (GPIOs 26, 25, 18, 27, 23, 19)
     └── Hi-Link 5V 2A Isolated PSU (Star Power Rail)
                        │
@@ -87,7 +87,7 @@
 | `GPIO 23` | 8-Ch Relay `IN1` (Relay 1) | Room 1 · Ceiling Lamp Control | `3.3 V` Digital Output · Jumper **`H`** (HIGH Trigger) |
 | `GPIO 19` | 8-Ch Relay `IN2` (Relay 2) | Room 2 · Ceiling Lamp Control | `3.3 V` Digital Output · Jumper **`H`** (HIGH Trigger) |
 | `GPIO 34` | `ZMPT101B` (`OUT`) | AC Grid Voltage Reference | `ADC1_CH6` (Input-only, Wi-Fi safe, 12-bit, `11 dB`) |
-| `GPIO 35` | `CD74HC4067` (`SIG`) | Multiplexed Current Signal (`C0–C5`) | `ADC1_CH7` + **`2× 10 kΩ`** DC Bias (`~1.65 V` mid) |
+| `GPIO 35` | `CD74HC4067` (`SIG`) | Multiplexed Current Signal (`C0–C5`) | `ADC1_CH7` + **`2× 47 kΩ`** DC Bias (`~1.65 V` mid) |
 | `GPIO 16` | `CD74HC4067` (`S0`) | Mux Address Bit 0 | `3.3 V` Digital Output (`S3` & `EN` tied to `GND`) |
 | `GPIO 17` | `CD74HC4067` (`S1`) | Mux Address Bit 1 | `3.3 V` Digital Output |
 | `GPIO 4` | `CD74HC4067` (`S2`) | Mux Address Bit 2 | `3.3 V` Digital Output |
@@ -109,7 +109,7 @@
 * **Installable Android & iOS PWA:** Native Chrome `beforeinstallprompt` install flow on Android/Desktop and Safari *Add to Home Screen* guide on iOS, powered by a network-first Service Worker.
 * **Strict Hardware Presence & Safety:** `5 s` MQTT LWT keep-alive + `10 s` server/client heartbeat watchdog for instant Online/Offline accuracy, plus configurable **Overload Auto-Cutoff** protection.
 * **On-Device 20×4 I2C LCD Display & Switch Toast Popups:** Displays step-by-step hardware init checks, `WattsOn-Setup` captive portal SSID/IP (`30 s` timeout), auto-rotating live building `kW`/`VA`/`V`/`A` + Room 1 & Room 2 telemetry pages, and instant `2.8 s` popup notifications whenever any switch toggles from the dashboard.
-* **Single-ADC Multiplexed AC RMS Sampling:** Reads 6× `ZMCT103C` current sensors through a `CD74HC4067` multiplexer biased via `2× 10 kΩ` resistors (`~1.65 V` midpoint) over 50 Hz AC windows with automatic DC-offset removal and noise-floor gating.
+* **Single-ADC Multiplexed AC RMS Sampling:** Reads 6× `ZMCT103C` current sensors through a `CD74HC4067` multiplexer biased via `2× 47 kΩ` resistors (`~1.65 V` midpoint) over 50 Hz AC windows with automatic DC-offset removal and noise-floor gating.
 
 ---
 

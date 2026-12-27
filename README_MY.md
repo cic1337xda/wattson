@@ -35,7 +35,7 @@
 
   [ Kotak Agihan AC 230V Dua Bilik ]
     ├── 1× Rujukan Voltan ZMPT101B (GPIO 34)
-    ├── 6× Sensor Arus ZMCT103C ──► Mux Analog 16-Ch CD74HC4067 + Bias 2×10kΩ (GPIO 35)
+    ├── 6× Sensor Arus ZMCT103C ──► Mux Analog 16-Ch CD74HC4067 + Bias 2×47kΩ (GPIO 35)
     ├── 6× Geganti 5V HIGH-Trigger (GPIO 26, 25, 18, 27, 23, 19)
     └── PSU Terasing Hi-Link 5V 2A (Pendawaian Star)
                        │
@@ -87,7 +87,7 @@
 | `GPIO 23` | Geganti 8-Ch `IN1` (Relay 1) | Kawalan Bilik 1 · Lampu Siling | Output Digital `3.3 V` · Pelompat **`H`** (HIGH Trigger) |
 | `GPIO 19` | Geganti 8-Ch `IN2` (Relay 2) | Kawalan Bilik 2 · Lampu Siling | Output Digital `3.3 V` · Pelompat **`H`** (HIGH Trigger) |
 | `GPIO 34` | `ZMPT101B` (`OUT`) | Rujukan Voltan Grid AC | `ADC1_CH6` (Input sahaja, selamat dengan Wi-Fi, 12-bit) |
-| `GPIO 35` | `CD74HC4067` (`SIG`) | Isyarat Arus Termultipleks (`C0–C5`) | `ADC1_CH7` + Bias DC **`2× 10 kΩ`** (`~1.65 V` tengah) |
+| `GPIO 35` | `CD74HC4067` (`SIG`) | Isyarat Arus Termultipleks (`C0–C5`) | `ADC1_CH7` + Bias DC **`2× 47 kΩ`** (`~1.65 V` tengah) |
 | `GPIO 16` | `CD74HC4067` (`S0`) | Bit Alamat Mux 0 | Output Digital `3.3 V` (`S3` & `EN` ke `GND`) |
 | `GPIO 17` | `CD74HC4067` (`S1`) | Bit Alamat Mux 1 | Output Digital `3.3 V` |
 | `GPIO 4` | `CD74HC4067` (`S2`) | Bit Alamat Mux 2 | Output Digital `3.3 V` |
@@ -109,7 +109,7 @@
 * **Aplikasi PWA Android & iOS Boleh Dipasang:** Pemasangan terus melalui *prompt* natif Chrome pada Android/Desktop serta panduan *Add to Home Screen* Safari pada iOS menggunakan *Service Worker* berkeutamaan rangkaian.
 * **Pengesanan Kehadiran Ketat & Perlindungan Beban Lampau:** *Keep-alive* MQTT LWT `5 s` + *watchdog* denyut pelayan/klien `10 s` untuk status *Online/Offline* yang tepat, di samping pemotongan automatik **Overload Guard**.
 * **Paparan LCD I2C 20×4 & Notifikasi *Toast* Suis Langsung:** Memaparkan status inisialisasi komponen, SSID/IP portal `WattsOn-Setup` (tamat masa `30 s`), putaran automatik halaman telemetri `kW`/`VA`/`V`/`A` + Bilik 1 & Bilik 2, serta notifikasi *popup* segera `2.8 s` setiap kali suis ditekan daripada papan pemuka.
-* **Pensampelan RMS AC Termultipleks 1-ADC:** Membaca 6× sensor arus `ZMCT103C` melalui multiplekser `CD74HC4067` dengan pembahagi bias `2× 10 kΩ` (`~1.65 V`) sepanjang kitaran AC 50 Hz beserta penyingkiran ofset DC automatik.
+* **Pensampelan RMS AC Termultipleks 1-ADC:** Membaca 6× sensor arus `ZMCT103C` melalui multiplekser `CD74HC4067` dengan pembahagi bias `2× 47 kΩ` (`~1.65 V`) sepanjang kitaran AC 50 Hz beserta penyingkiran ofset DC automatik.
 
 ---
 

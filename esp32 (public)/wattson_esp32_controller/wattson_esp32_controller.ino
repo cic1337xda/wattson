@@ -47,7 +47,7 @@
 #define MUX_S0_PIN        16
 #define MUX_S1_PIN        17
 #define MUX_S2_PIN        4
-#define MUX_SIG_PIN       35    // ADC1_CH7 (2x 10kOhm DC bias divider -> ~1.65V mid)
+#define MUX_SIG_PIN       35    // ADC1_CH7 (2x 47kOhm DC bias divider -> ~1.65V mid)
 
 // Voltage Sensor (ZMPT101B)
 #define ZMPT_PIN          34    // ADC1_CH6 (direct connection, bypasses mux)

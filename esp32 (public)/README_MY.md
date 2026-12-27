@@ -23,7 +23,7 @@ Pengawal ini memantau **1× Rujukan Voltan Grid AC (`ZMPT101B`)** dan **6× Salu
 | 1 | **Sensor Voltan AC ZMPT101B** | Rujukan voltan grid AC 230V berkongsi (`GPIO 34`) |
 | 6 | **Sensor Arus ZMCT103C (5A/5mA)** | Pengukuran arus AC setiap litar (2 soket + 1 lampu bagi setiap bilik) |
 | 1 | **Multiplekser Analog CD74HC4067 (16-Ch)** | Menggabungkan 6 isyarat analog ZMCT103C ke 1 pin ADC1 (`GPIO 35`) |
-| 2 | **Perintang `10 kΩ` (1/4W, 1%)** | Pembahagi voltan bias DC (`~1.65 V`) pada pin `SIG` multiplekser |
+| 2 | **Perintang `47 kΩ` (1/4W, 1%)** | Pembahagi voltan bias DC (`~1.65 V`) pada pin `SIG` multiplekser |
 | 1 | **LCD Karakter I2C 20×4 (`PCF8574`)** | Status inisialisasi, SSID/IP portal, halaman telemetri & *toast* suis (`GPIO 21/22`) |
 | 1 | **Modul Bekalan Kuasa Hi-Link 5V 2A (`HLK-10M05`)** | Penukar terasing AC 230V → DC 5V untuk ESP32, gegelung geganti & LCD |
 
@@ -45,7 +45,7 @@ Pengawal ini memantau **1× Rujukan Voltan Grid AC (`ZMPT101B`)** dan **6× Salu
                                   │
                        Multiplekser Analog CD74HC4067 ◄─── S0/S1/S2 (GPIO 16,17,4)
                                   │
-                     SIG + [Pembahagi Bias 2× 10kΩ (~1.65V)] ──────────────► ESP32 GPIO 35 (ADC1_CH7)
+                     SIG + [Pembahagi Bias 2× 47kΩ (~1.65V)] ──────────────► ESP32 GPIO 35 (ADC1_CH7)
 ```
 
 ---
@@ -54,7 +54,7 @@ Pengawal ini memantau **1× Rujukan Voltan Grid AC (`ZMPT101B`)** dan **6× Salu
 
 | Dokumen | Penerangan |
 | :--- | :--- |
-| **[PINOUT_AND_WIRING_MY.md](PINOUT_AND_WIRING_MY.md)** ([EN](PINOUT_AND_WIRING.md)) | Pemetaan pin GPIO penuh, litar bias 2× `10kΩ`, pendawaian *star*, keselamatan AC 230V & kalibrasi |
+| **[PINOUT_AND_WIRING_MY.md](PINOUT_AND_WIRING_MY.md)** ([EN](PINOUT_AND_WIRING.md)) | Pemetaan pin GPIO penuh, litar bias 2× `47kΩ`, pendawaian *star*, keselamatan AC 230V & kalibrasi |
 | **[MQTT_SPECIFICATION_MY.md](MQTT_SPECIFICATION_MY.md)** ([EN](MQTT_SPECIFICATION.md)) | Struktur topik, skema JSON telemetri/arahan, kontrak LWT *online/offline* & gelung tidak menyekat |
 | **[FLASHING_AND_SETUP_MY.md](FLASHING_AND_SETUP_MY.md)** ([EN](FLASHING_AND_SETUP.md)) | Pemasangan pustaka Arduino IDE, portal Wi-Fi `WiFiManager`, pemadanan MAC & arahan Serial |
 | **`wattson_esp32_controller/`** | Kod produksi Arduino sedia muat naik (`wattson_esp32_controller.ino`) |

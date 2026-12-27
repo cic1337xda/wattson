@@ -22,9 +22,9 @@
 
 ---
 
-## 2. Analog Multiplexer (`CD74HC4067`) & `2× 10kΩ` DC Bias Divider
+## 2. Analog Multiplexer (`CD74HC4067`) & `2× 47kΩ` DC Bias Divider
 
-ESP32 ADC1 only reads positive voltages (`0 V – 3.3 V`). Adding two matched `10 kΩ` resistors on the shared `SIG` line biases the AC current waveform cleanly to `~1.65 V` (`~1654 mV`) so both positive and negative AC half-cycles stay within linear ADC1 range without manual potentiometer tuning on every sensor.
+ESP32 ADC1 only reads positive voltages (`0 V – 3.3 V`). Adding two matched `47 kΩ` resistors on the shared `SIG` line biases the AC current waveform cleanly to `~1.65 V` (`~1654 mV`) so both positive and negative AC half-cycles stay within linear ADC1 range without manual potentiometer tuning on every sensor.
 
 | CD74HC4067 Pin | Connect To | Notes |
 | :---: | :--- | :--- |
@@ -33,17 +33,17 @@ ESP32 ADC1 only reads positive voltages (`0 V – 3.3 V`). Adding two matched `1
 | `S0` | ESP32 `GPIO 16` (`RX2`) | Channel select bit 0 |
 | `S1` | ESP32 `GPIO 17` (`TX2`) | Channel select bit 1 |
 | `S2` | ESP32 `GPIO 4` (`D4`) | Channel select bit 2 |
-| `SIG` | ESP32 `GPIO 35` (`ADC1_CH7`) | Connected to center node of `2× 10kΩ` bias divider |
+| `SIG` | ESP32 `GPIO 35` (`ADC1_CH7`) | Connected to center node of `2× 47kΩ` bias divider |
 | `C0` – `C5` | `OUT` pins of 6× ZMCT103C | Mapped per Master Table above |
 
 ```text
                ESP32 3.3V
                    │
-               R1 [10kΩ]
+               R1 [47kΩ]
                    │
 MUX (SIG) ─────────┼─────────► ESP32 GPIO 35 (ADC1_CH7)
                    │
-               R2 [10kΩ]
+               R2 [47kΩ]
                    │
                ESP32 GND
 ```

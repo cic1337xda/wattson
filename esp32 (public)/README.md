@@ -23,7 +23,7 @@ The controller monitors **1× AC Grid Voltage Reference (`ZMPT101B`)** and **6×
 | 1 | **ZMPT101B AC Voltage Sensor** | Shared 230V AC grid voltage reference (`GPIO 34`) |
 | 6 | **ZMCT103C 5A/5mA Current Sensors** | Per-circuit AC current measurement (2 sockets + 1 lamp per room) |
 | 1 | **CD74HC4067 16-Channel Analog Multiplexer** | Multiplexes 6× ZMCT103C analog signals into 1 ADC1 pin (`GPIO 35`) |
-| 2 | **`10 kΩ` Resistors (1/4W, 1%)** | DC bias voltage divider (`~1.65 V` midpoint) on multiplexer `SIG` |
+| 2 | **`47 kΩ` Resistors (1/4W, 1%)** | DC bias voltage divider (`~1.65 V` midpoint) on multiplexer `SIG` |
 | 1 | **20×4 I2C Character LCD (`PCF8574`)** | Live boot diagnostics, portal SSID/IP, telemetry pages & switch popups (`GPIO 21/22`) |
 | 1 | **Hi-Link 5V 2A AC-DC Module (`HLK-10M05`)** | Isolated 230V AC → 5V DC power rail for ESP32, relay coils & LCD |
 
@@ -45,7 +45,7 @@ The controller monitors **1× AC Grid Voltage Reference (`ZMPT101B`)** and **6×
                                   │
                        CD74HC4067 Analog Multiplexer ◄─── S0/S1/S2 (GPIO 16,17,4)
                                   │
-                     SIG + [2× 10kΩ Bias Divider (~1.65V)] ────────────────► ESP32 GPIO 35 (ADC1_CH7)
+                     SIG + [2× 47kΩ Bias Divider (~1.65V)] ────────────────► ESP32 GPIO 35 (ADC1_CH7)
 ```
 
 ---
@@ -54,7 +54,7 @@ The controller monitors **1× AC Grid Voltage Reference (`ZMPT101B`)** and **6×
 
 | Document | Description |
 | :--- | :--- |
-| **[PINOUT_AND_WIRING.md](PINOUT_AND_WIRING.md)** ([BM](PINOUT_AND_WIRING_MY.md)) | Full GPIO mapping, 2× `10kΩ` bias circuit, star power wiring, AC 230V safety & calibration constants |
+| **[PINOUT_AND_WIRING.md](PINOUT_AND_WIRING.md)** ([BM](PINOUT_AND_WIRING_MY.md)) | Full GPIO mapping, 2× `47kΩ` bias circuit, star power wiring, AC 230V safety & calibration constants |
 | **[MQTT_SPECIFICATION.md](MQTT_SPECIFICATION.md)** ([BM](MQTT_SPECIFICATION_MY.md)) | Topic structure, telemetry/command JSON schemas, LWT online/offline contract & non-blocking loop |
 | **[FLASHING_AND_SETUP.md](FLASHING_AND_SETUP.md)** ([BM](FLASHING_AND_SETUP_MY.md)) | Arduino IDE library installation, `WiFiManager` captive portal setup, MAC pairing & bench commands |
 | **`wattson_esp32_controller/`** | Ready-to-flash production Arduino sketch (`wattson_esp32_controller.ino`) |

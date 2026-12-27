@@ -22,9 +22,9 @@
 
 ---
 
-## 2. Multiplekser Analog (`CD74HC4067`) & Pembahagi Bias DC `2× 10kΩ`
+## 2. Multiplekser Analog (`CD74HC4067`) & Pembahagi Bias DC `2× 47kΩ`
 
-ADC1 ESP32 hanya membaca voltan positif (`0 V – 3.3 V`). Pemasangan dua perintang `10 kΩ` seimbang pada talian `SIG` memberikan titik tengah DC `~1.65 V` (`~1654 mV`) supaya kitaran positif dan negatif gelombang AC dapat dibaca dengan tepat tanpa perlu melaras potensiometer satu persatu.
+ADC1 ESP32 hanya membaca voltan positif (`0 V – 3.3 V`). Pemasangan dua perintang `47 kΩ` seimbang pada talian `SIG` memberikan titik tengah DC `~1.65 V` (`~1654 mV`) supaya kitaran positif dan negatif gelombang AC dapat dibaca dengan tepat tanpa perlu melaras potensiometer satu persatu.
 
 | Pin CD74HC4067 | Sambung Ke | Nota |
 | :---: | :--- | :--- |
@@ -33,17 +33,17 @@ ADC1 ESP32 hanya membaca voltan positif (`0 V – 3.3 V`). Pemasangan dua perint
 | `S0` | ESP32 `GPIO 16` (`RX2`) | Bit pemilihan saluran 0 |
 | `S1` | ESP32 `GPIO 17` (`TX2`) | Bit pemilihan saluran 1 |
 | `S2` | ESP32 `GPIO 4` (`D4`) | Bit pemilihan saluran 2 |
-| `SIG` | ESP32 `GPIO 35` (`ADC1_CH7`) | Disambung ke titik tengah pembahagi bias `2× 10kΩ` |
+| `SIG` | ESP32 `GPIO 35` (`ADC1_CH7`) | Disambung ke titik tengah pembahagi bias `2× 47kΩ` |
 | `C0` – `C5` | Pin `OUT` bagi 6× ZMCT103C | Mengikut Jadual Induk di atas |
 
 ```text
                ESP32 3.3V
                    │
-               R1 [10kΩ]
+               R1 [47kΩ]
                    │
 MUX (SIG) ─────────┼─────────► ESP32 GPIO 35 (ADC1_CH7)
                    │
-               R2 [10kΩ]
+               R2 [47kΩ]
                    │
                ESP32 GND
 ```
