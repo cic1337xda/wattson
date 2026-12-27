@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page Not Found — WattsOn</title>
+  <meta name="description" content="The requested WattsOn page could not be found.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#111113">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/css/style.css?v=20261223">
+</head>
+<body class="dark">
+  <div class="studio-atmosphere" aria-hidden="true"></div>
+
+  <div class="standalone-shell">
+    <header class="standalone-header">
+      <a href="/" class="brand-bubble">
+        <img src="/favicon.svg" alt="" class="brand-mark" width="28" height="28">
+        <span>WattsOn</span>
+      </a>
+      <a href="/" class="liquid-btn btn-sm">Dashboard</a>
+    </header>
+
+    <main class="standalone-main">
+      <section class="liquid-glass" style="width:100%; max-width:460px; padding:36px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:16px;" data-enter>
+        <span class="pill-badge blue mono">ERROR 404</span>
+        <h1 style="font-size:28px;">Circuit Not Found</h1>
+        <p style="font-size:13.5px; color:var(--gray-11); max-width:340px;">
+          The page or endpoint you requested does not exist on WattsOn. Return to the live 3D switchboard to continue monitoring your rooms.
+        </p>
+        <div style="display:flex; gap:10px; margin-top:6px;">
+          <a href="/" class="liquid-btn btn-primary">Return to Dashboard</a>
+          <a href="/login" class="liquid-btn">Sign In</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="standalone-footer">
+      <span>&copy; <span id="copyright-year">2026</span> WattsOn Smart Energy Monitoring. All rights reserved.</span>
+      <div style="display:flex; gap:16px;">
+        <a href="/">Dashboard</a>
+        <a href="/privacy">Privacy Policy</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var saved = "dark";
+      try { saved = localStorage.getItem("wattson_theme") || "dark"; } catch (_) {}
+      document.body.classList.toggle("dark", saved === "dark");
+      document.body.classList.toggle("light", saved !== "dark");
+      var yr = document.getElementById("copyright-year");
+      if (yr) yr.textContent = String(new Date().getFullYear());
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WattsOn — Smart Building Switch &amp; Energy Monitoring</title>
+  <meta name="description" content="WattsOn real-time 3D smart switch and energy monitoring dashboard for two-room building circuits. Track live AC voltage, per-channel current, power demand, and TNB tariff cost.">
+  <meta name="keywords" content="WattsOn, smart switch, energy monitoring, ESP32, ZMPT101B, ZMCT103C, building automation, TNB tariff calculator">
+  <meta name="author" content="WattsOn Systems">
+  <meta name="theme-color" content="#111113">
+  <link rel="canonical" href="https://wattson.flowkraft.xyz/">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WattsOn">
+  <meta property="og:url" content="https://wattson.flowkraft.xyz/">
+  <meta property="og:title" content="WattsOn — Smart Building Switch &amp; Energy Monitoring">
+  <meta property="og:description" content="Interactive 3D two-room office switchboard and live AC energy monitor powered by ESP32 and MQTT.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="WattsOn — Smart Building Switch &amp; Energy Monitoring">
+  <meta name="twitter:description" content="Interactive 3D two-room office switchboard and live AC energy monitor.">
+
+  <!-- PWA Manifest & Apple iOS Install Support -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WattsOn">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+
+  <!-- Favicons -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/css/style.css?v=20261227">
+
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "WattsOn",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web",
+        "url": "https://wattson.flowkraft.xyz/",
+        "description": "Smart building switchboard and real-time 6-channel AC energy monitoring platform with interactive 3D digital twin."
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Dashboard",
+            "item": "https://wattson.flowkraft.xyz/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="dark">
+  <a href="#analytics-sheet" class="skip-link">Skip to energy analytics</a>
+  <div class="studio-atmosphere" aria-hidden="true"></div>
+
+  <!-- ===================== FLOATING LIQUID GLASS HEADER ===================== -->
+  <header class="floating-header" role="banner">
+    <!-- Left Bubble: Brand + Live Hardware Status -->
+    <div class="bubble-cluster">
+      <a href="/" class="brand-bubble" aria-label="WattsOn Home">
+        <img src="/favicon.svg" alt="" class="brand-mark" width="28" height="28">
+        <span>WattsOn</span>
+      </a>
+      <span class="bubble-divider" aria-hidden="true"></span>
+      <button type="button" class="bubble-status-chip" id="btn-node-status" aria-label="Open hardware settings">
+        <span class="status-dot demo" id="device-status-dot"></span>
+        <span id="device-status-text">Interactive Demo</span>
+      </button>
+    </div>
+
+    <!-- Center Bubble: Navigation Dock -->
+    <nav class="bubble-cluster" aria-label="Primary navigation">
+      <button type="button" class="nav-bubble active" id="nav-office" data-nav="office">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span>3D Office</span>
+      </button>
+      <button type="button" class="nav-bubble" id="nav-analytics" data-nav="analytics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+        <span>Analytics</span>
+      </button>
+      <button type="button" class="nav-bubble" id="nav-schedules" data-nav="schedules">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Schedules</span>
+      </button>
+      <button type="button" class="nav-bubble" id="nav-settings" data-nav="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+      <button type="button" class="nav-bubble" id="nav-admin" data-nav="admin" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Admin</span>
+      </button>
+    </nav>
+
+    <!-- Right Bubble: Install PWA, Theme & Account -->
+    <div class="bubble-cluster">
+      <button type="button" class="nav-bubble" id="btn-install-app" style="display:none; color:var(--blue-11);" aria-label="Install WattsOn app" title="Install WattsOn on your device">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Install</span>
+      </button>
+      <button type="button" class="nav-bubble" id="btn-theme-toggle" aria-label="Toggle light or dark theme" title="Toggle theme">
+        <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <div class="user-avatar" id="user-avatar" title="Signed in account">W</div>
+      <a href="/login" class="nav-bubble" id="btn-auth-action" title="Sign in or manage account">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span id="auth-action-label">Sign In</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="cinema-page" id="main-content">
+    <!-- ===================== LAYER 1: FIXED FULL-SCREEN 3D OFFICE ===================== -->
+    <div class="hero-3d-viewport" aria-label="Interactive 3D two-room office model">
+      <div class="hero-3d-frame" id="hero-3d-frame">
+        <div class="stage-canvas-host" id="office-3d-canvas"></div>
+      </div>
+    </div>
+
+    <!-- ===================== LAYER 2: FLOATING GLASS HUD ===================== -->
+    <section class="studio-hud-layer" aria-label="Live building control HUD">
+      <!-- Left HUD Column: Building Summary + 6-Load Switchboard -->
+      <div class="hud-col-left">
+        <!-- Card 1: Building Total Power Hero -->
+        <div class="liquid-glass hud-bubble fluid-hover" data-enter>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div>
+              <p class="metric-eyebrow">Live Building Load</p>
+              <h1 style="font-size:15px; margin-top:2px;">Two-Room Office Twin</h1>
+            </div>
+            <span class="pill-badge ok mono" id="hud-voltage-badge">237.5 V</span>
+          </div>
+
+          <div class="hero-power-row">
+            <div>
+              <span class="hero-stat-xl mono" id="hud-total-kw">0.115</span>
+              <span class="hero-stat-unit mono">kW</span>
+              <span class="mono" style="font-size:11.5px; color:var(--gray-11); margin-left:6px;" id="hud-total-power-va">114.7 VA</span>
+            </div>
+            <span class="pill-badge blue mono" id="hud-active-count">3 / 6 ON</span>
+          </div>
+
+          <div class="mini-stat-grid">
+            <div class="mini-stat-box">
+              <div class="lbl">Current</div>
+              <div class="val mono" id="hud-total-current">0.483 A</div>
+            </div>
+            <div class="mini-stat-box">
+              <div class="lbl">Today</div>
+              <div class="val mono" id="hud-today-kwh">1.42 kWh</div>
+            </div>
+            <div class="mini-stat-box">
+              <div class="lbl">Est. TNB</div>
+              <div class="val mono" id="hud-today-rm">RM 0.31</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="liquid-btn btn-ok btn-sm" id="btn-all-on">All ON</button>
+            <button type="button" class="liquid-btn btn-danger btn-sm" id="btn-all-off">All OFF</button>
+          </div>
+        </div>
+
+        <!-- Card 2: Interactive 6-Load Circuit Matrix -->
+        <div class="liquid-glass hud-bubble" id="switchboard-section" data-enter>
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span class="metric-eyebrow">6-Channel Switchboard</span>
+            <span style="font-size:11px; color:var(--gray-11);">Click to inspect</span>
+          </div>
+
+          <div class="room-group-label" id="r1-group-header" title="Click to inspect Room 1 usage">
+            <span>Room 1 · Workspace <span class="pill-badge danger" id="r1-sw-lock-badge" style="display:none; height:18px; font-size:9.5px; padding:0 6px; margin-left:4px;">LOCKED</span></span>
+            <span class="mono" id="r1-subtotal">0.093 kW</span>
+          </div>
+          <div class="load-row-list" id="room1-load-list"></div>
+
+          <div class="room-group-label" id="r2-group-header" style="margin-top:4px;" title="Click to inspect Room 2 usage">
+            <span>Room 2 · Studio Suite <span class="pill-badge danger" id="r2-sw-lock-badge" style="display:none; height:18px; font-size:9.5px; padding:0 6px; margin-left:4px;">LOCKED</span></span>
+            <span class="mono" id="r2-subtotal">0.022 kW</span>
+          </div>
+          <div class="load-row-list" id="room2-load-list"></div>
+        </div>
+      </div>
+
+      <!-- Right HUD Column: Selected Circuit Inspector -->
+      <div class="hud-col-right">
+        <div class="liquid-glass hud-bubble fluid-hover" data-enter>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="metric-eyebrow" id="insp-room-label">Room 1 · Workspace</span>
+            <span class="pill-badge mono" id="insp-hw-badge">C1 · R8</span>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <h2 style="font-size:18px; line-height:1.2;" id="insp-load-name">Room 1 · Socket 2</h2>
+              <p style="font-size:12px; color:var(--gray-11); margin-top:2px;" id="insp-appliance-desc">General Power Outlet</p>
+            </div>
+            <span class="pill-badge ok" id="insp-state-pill">ON</span>
+          </div>
+
+          <div id="insp-appliance-wrap">
+            <span class="field-label" style="margin-bottom:5px;">Plugged Appliance (3D &amp; Profile)</span>
+            <div class="custom-select" id="cs-appliance" data-value="none">
+              <button type="button" class="custom-select-trigger" id="cs-appliance-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="cs-label" id="cs-appliance-label">General Power Outlet</span>
+                <svg class="cs-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="custom-select-menu" role="listbox" aria-label="Choose plugged appliance">
+                <button type="button" class="custom-select-option selected" role="option" data-val="none">
+                  <span class="cs-opt-left">General Power Outlet</span>
+                  <span class="cs-opt-badge">Generic</span>
+                </button>
+                <button type="button" class="custom-select-option" role="option" data-val="fan">
+                  <span class="cs-opt-left">Stand Fan</span>
+                  <span class="cs-opt-badge">~71 VA</span>
+                </button>
+                <button type="button" class="custom-select-option" role="option" data-val="laptop">
+                  <span class="cs-opt-left">Laptop Charger</span>
+                  <span class="cs-opt-badge">~65 VA</span>
+                </button>
+                <button type="button" class="custom-select-option" role="option" data-val="phone">
+                  <span class="cs-opt-left">Phone Fast Charger</span>
+                  <span class="cs-opt-badge">~21 VA</span>
+                </button>
+                <button type="button" class="custom-select-option" role="option" data-val="monitor">
+                  <span class="cs-opt-left">Desktop Monitor</span>
+                  <span class="cs-opt-badge">~100 VA</span>
+                </button>
+                <button type="button" class="custom-select-option" role="option" data-val="purifier">
+                  <span class="cs-opt-left">Air Purifier</span>
+                  <span class="cs-opt-badge">~58 VA</span>
+                </button>
+                <button type="button" class="custom-select-option" role="option" data-val="hairdryer">
+                  <span class="cs-opt-left">Hair Dryer</span>
+                  <span class="cs-opt-badge">~1000 VA</span>
+                </button>
+                <button type="button" class="custom-select-option" role="option" data-val="kettle">
+                  <span class="cs-opt-left">Water Heater / Kettle</span>
+                  <span class="cs-opt-badge">~1500 VA</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-stat-grid">
+            <div class="mini-stat-box">
+              <div class="lbl" id="insp-m1-lbl">Power (kW)</div>
+              <div class="val mono" id="insp-power-kw">0.071 kW</div>
+            </div>
+            <div class="mini-stat-box">
+              <div class="lbl" id="insp-m2-lbl">Current</div>
+              <div class="val mono" id="insp-current">0.300 A</div>
+            </div>
+            <div class="mini-stat-box">
+              <div class="lbl" id="insp-m3-lbl">Power / V</div>
+              <div class="val mono" id="insp-power">71.3 VA</div>
+            </div>
+          </div>
+
+          <!-- Room Breakdown List (shown only when a Room area is clicked in 3D!) -->
+          <div id="insp-room-breakdown" style="display:none; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="metric-eyebrow">30-Day Room Breakdown</span>
+              <span class="mono" style="font-size:11.5px; color:var(--blue-11); font-weight:600;" id="insp-room-30d-total">142.2 kWh · RM 33.41</span>
+            </div>
+            <div class="room-insp-list" id="insp-room-circuits"></div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span class="metric-eyebrow" id="insp-wave-label">Live Load Waveform</span>
+              <span class="mono" style="font-size:11px; color:var(--gray-11);" id="insp-kwh-today">0.54 kWh · 237.5 V</span>
+            </div>
+            <div class="inspector-sparkline-wrap">
+              <canvas id="inspector-sparkline" aria-label="Selected load or room power trend"></canvas>
+            </div>
+          </div>
+
+          <button type="button" class="liquid-btn btn-primary" id="btn-insp-toggle" style="width:100%;">
+            Turn OFF Circuit
+          </button>
+
+          <!-- Room Master Controls (shown only in Room Inspector mode!) -->
+          <div id="insp-room-actions" style="display:none; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="liquid-btn btn-ok btn-sm" id="btn-insp-room-on">Room ON</button>
+            <button type="button" class="liquid-btn btn-danger btn-sm" id="btn-insp-room-off">Room OFF</button>
+          </div>
+
+          <p style="font-size:11.5px; color:var(--gray-11); line-height:1.45;">
+            Tip: Click any <strong>room floor</strong> to inspect room usage, click a socket/lamp for circuit details, or double-click in 3D to toggle power.
+          </p>
+        </div>
+
+        <!-- Safety Cutoff Compact Bubble -->
+        <div class="liquid-glass hud-bubble" data-enter>
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span class="metric-eyebrow">Overload Guard</span>
+            <span class="pill-badge ok" id="guard-status-pill">Armed</span>
+          </div>
+          <div style="display:flex; align-items:baseline; justify-content:space-between;">
+            <span style="font-size:12.5px; color:var(--gray-11);">Auto-cutoff threshold</span>
+            <strong class="mono" style="font-size:14px;" id="hud-cutoff-val">1000 VA</strong>
+          </div>
+          <div style="height:6px; border-radius:999px; background:var(--gray-4); overflow:hidden;">
+            <div id="hud-load-bar" style="height:100%; width:12%; background:var(--blue-9); border-radius:999px; transition:width 0.3s ease, background 0.3s ease;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Floating 3D Camera Dock -->
+    <div class="studio-bottom-dock" id="studio-bottom-dock">
+      <div class="liquid-glass dock-pill-bar">
+        <button type="button" class="dock-btn active" data-cam="overview">Overview</button>
+        <button type="button" class="dock-btn" data-cam="room1">Room 1</button>
+        <button type="button" class="dock-btn" data-cam="room2">Room 2</button>
+        <button type="button" class="dock-btn" data-cam="top">Top Plan</button>
+        <span class="bubble-divider" aria-hidden="true"></span>
+        <button type="button" class="dock-btn demo-on" id="btn-demo-toggle" title="Toggle simulated ESP32 telemetry">
+          Demo: ON
+        </button>
+      </div>
+      <button type="button" class="liquid-glass scroll-cue-btn" id="btn-scroll-analytics">
+        Energy Analytics &amp; Logs ↓
+      </button>
+    </div>
+
+    <!-- ===================== LAYER 3: RISING ANALYTICS SHEET ===================== -->
+    <section class="analytics-sheet-wrap" id="analytics-sheet" aria-label="Energy analytics and switch history">
+      <div class="liquid-glass sheet-glass-shell">
+        <!-- Sticky Mini Telemetry Bar -->
+        <div class="sheet-mini-bar">
+          <div class="sheet-mini-metrics">
+            <span>Grid: <strong class="mono" id="mini-voltage">237.5 V</strong></span>
+            <span>Power: <strong class="mono" id="mini-power">0.115 kW (114.7 VA)</strong></span>
+            <span>Current: <strong class="mono" id="mini-current">0.483 A</strong></span>
+            <span>Active: <strong class="mono" id="mini-active">3 / 6</strong></span>
+          </div>
+          <button type="button" class="liquid-btn btn-sm" id="btn-expand-3d">
+            Expand 3D Office ↑
+          </button>
+        </div>
+
+        <!-- Tier 1: Fluid Auto-Fit KPI Strip (30-Day Monthly Summary + Live) -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="metric-eyebrow">30-Day Building Energy</span>
+            <div class="kpi-value mono" id="kpi-kwh">238.4 kWh</div>
+            <span class="kpi-sub" id="kpi-today-sub">Today: 1.42 kWh live</span>
+          </article>
+          <article class="kpi-card">
+            <span class="metric-eyebrow">30-Day TNB Bill</span>
+            <div class="kpi-value mono" id="kpi-cost">RM 56.43</div>
+            <span class="kpi-sub" id="kpi-monthly-proj">Tiered domestic rate (MY)</span>
+          </article>
+          <article class="kpi-card">
+            <span class="metric-eyebrow">30-Day Peak Demand</span>
+            <div class="kpi-value mono" id="kpi-peak">0.970 kW</div>
+            <span class="kpi-sub" id="kpi-peak-va">969.6 VA max simultaneous</span>
+          </article>
+          <article class="kpi-card">
+            <span class="metric-eyebrow">Active Circuits</span>
+            <div class="kpi-value mono" id="kpi-active">3 / 6</div>
+            <span class="kpi-sub">Room 1 (2) &middot; Room 2 (1)</span>
+          </article>
+        </div>
+
+        <!-- Tier 1B: 30-Day Usage by Room + Per-Socket Breakdown + Admin Room Lock -->
+        <div class="room-usage-grid" aria-label="Usage breakdown by room">
+          <!-- Room 1 Usage & Penalty Lock Card -->
+          <article class="room-usage-card" id="room1-usage-card">
+            <div class="room-usage-head">
+              <div>
+                <span class="metric-eyebrow">30-Day Room Audit</span>
+                <h2 style="font-size:17px; margin-top:2px;">Room 1 · Workspace</h2>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="pill-badge blue mono" id="r1-live-kw">0.000 kW</span>
+                <span class="pill-badge ok" id="r1-lock-pill">Active</span>
+              </div>
+            </div>
+
+            <div class="room-lock-banner" id="r1-lock-banner">
+              <span id="r1-lock-reason-text">Room 1 locked by Admin — all circuits powered off.</span>
+            </div>
+
+            <div class="room-summary-strip">
+              <div class="mini-stat-box">
+                <div class="lbl">30d Usage</div>
+                <div class="val mono" id="r1-m-kwh">142.8 kWh</div>
+              </div>
+              <div class="mini-stat-box">
+                <div class="lbl">Est. Cost</div>
+                <div class="val mono" id="r1-m-rm">RM 33.80</div>
+              </div>
+              <div class="mini-stat-box">
+                <div class="lbl">Share</div>
+                <div class="val mono" id="r1-m-share">59.9%</div>
+              </div>
+            </div>
+
+            <div class="socket-breakdown-list">
+              <div class="socket-bar-row">
+                <div class="socket-bar-meta">
+                  <span>Socket 1 (C0 · R5)</span>
+                  <strong class="mono" id="r1-s1-val">71.2 kWh (49.9%)</strong>
+                </div>
+                <div class="socket-bar-track"><div class="socket-bar-fill" id="r1-s1-bar" style="width:50%;"></div></div>
+              </div>
+              <div class="socket-bar-row">
+                <div class="socket-bar-meta">
+                  <span>Socket 2 (C1 · R8)</span>
+                  <strong class="mono" id="r1-s2-val">64.6 kWh (45.2%)</strong>
+                </div>
+                <div class="socket-bar-track"><div class="socket-bar-fill sock2" id="r1-s2-bar" style="width:45%;"></div></div>
+              </div>
+              <div class="socket-bar-row">
+                <div class="socket-bar-meta">
+                  <span>Ceiling Lamp (C4 · R1)</span>
+                  <strong class="mono" id="r1-lp-val">7.0 kWh (4.9%)</strong>
+                </div>
+                <div class="socket-bar-track"><div class="socket-bar-fill lamp" id="r1-lp-bar" style="width:5%;"></div></div>
+              </div>
+            </div>
+
+            <div class="room-admin-bar">
+              <span style="font-size:11.5px; color:var(--gray-11);">Admin Penalty Control</span>
+              <button type="button" class="liquid-btn btn-danger btn-sm" id="btn-lock-room1">Power Off &amp; Lock Room 1</button>
+            </div>
+          </article>
+
+          <!-- Room 2 Usage & Penalty Lock Card -->
+          <article class="room-usage-card" id="room2-usage-card">
+            <div class="room-usage-head">
+              <div>
+                <span class="metric-eyebrow">30-Day Room Audit</span>
+                <h2 style="font-size:17px; margin-top:2px;">Room 2 · Studio Suite</h2>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="pill-badge blue mono" id="r2-live-kw">0.000 kW</span>
+                <span class="pill-badge ok" id="r2-lock-pill">Active</span>
+              </div>
+            </div>
+
+            <div class="room-lock-banner" id="r2-lock-banner">
+              <span id="r2-lock-reason-text">Room 2 locked by Admin — all circuits powered off.</span>
+            </div>
+
+            <div class="room-summary-strip">
+              <div class="mini-stat-box">
+                <div class="lbl">30d Usage</div>
+                <div class="val mono" id="r2-m-kwh">95.6 kWh</div>
+              </div>
+              <div class="mini-stat-box">
+                <div class="lbl">Est. Cost</div>
+                <div class="val mono" id="r2-m-rm">RM 22.63</div>
+              </div>
+              <div class="mini-stat-box">
+                <div class="lbl">Share</div>
+                <div class="val mono" id="r2-m-share">40.1%</div>
+              </div>
+            </div>
+
+            <div class="socket-breakdown-list">
+              <div class="socket-bar-row">
+                <div class="socket-bar-meta">
+                  <span>Socket 1 (C2 · R3)</span>
+                  <strong class="mono" id="r2-s1-val">48.5 kWh (50.7%)</strong>
+                </div>
+                <div class="socket-bar-track"><div class="socket-bar-fill" id="r2-s1-bar" style="width:51%;"></div></div>
+              </div>
+              <div class="socket-bar-row">
+                <div class="socket-bar-meta">
+                  <span>Socket 2 (C3 · R4)</span>
+                  <strong class="mono" id="r2-s2-val">40.9 kWh (42.8%)</strong>
+                </div>
+                <div class="socket-bar-track"><div class="socket-bar-fill sock2" id="r2-s2-bar" style="width:43%;"></div></div>
+              </div>
+              <div class="socket-bar-row">
+                <div class="socket-bar-meta">
+                  <span>Ceiling Lamp (C5 · R2)</span>
+                  <strong class="mono" id="r2-lp-val">6.2 kWh (6.5%)</strong>
+                </div>
+                <div class="socket-bar-track"><div class="socket-bar-fill lamp" id="r2-lp-bar" style="width:7%;"></div></div>
+              </div>
+            </div>
+
+            <div class="room-admin-bar">
+              <span style="font-size:11.5px; color:var(--gray-11);">Admin Penalty Control</span>
+              <button type="button" class="liquid-btn btn-danger btn-sm" id="btn-lock-room2">Power Off &amp; Lock Room 2</button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Tier 2: Asymmetric 70/30 Analytics + TNB Tariff & Overload Guard -->
+        <div class="analytics-split-grid">
+          <!-- Left 70%: Multi-Mode Chart.js Canvas -->
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h2 style="font-size:17px;">Power &amp; Monthly Energy Analytics</h2>
+                <p style="font-size:12px; color:var(--gray-11); margin-top:2px;">30-day daily room kWh history &amp; live apparent power (VA)</p>
+              </div>
+              <div class="segmented-control" role="tablist" aria-label="Chart mode">
+                <button type="button" class="segmented-option active" data-chart-mode="monthly">30-Day</button>
+                <button type="button" class="segmented-option" data-chart-mode="trend">Live Trend</button>
+                <button type="button" class="segmented-option" data-chart-mode="rooms">Room Split</button>
+                <button type="button" class="segmented-option" data-chart-mode="loads">6 Loads</button>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="main-energy-chart" aria-label="Building power consumption chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Right 30%: TNB Domestic Tariff & Overload Cutoff -->
+          <div class="panel-card">
+            <div>
+              <h2 style="font-size:17px;">TNB Tariff &amp; Protection</h2>
+              <p style="font-size:12px; color:var(--gray-11); margin-top:2px;">Malaysia tiered domestic rate &amp; safety cutoff</p>
+            </div>
+
+            <div class="tariff-breakdown">
+              <div class="tariff-row">
+                <span>Tier 1 (1–200 kWh)</span>
+                <strong class="mono">RM 0.218 / kWh</strong>
+              </div>
+              <div class="tariff-row">
+                <span>Tier 2 (201–300 kWh)</span>
+                <strong class="mono">RM 0.334 / kWh</strong>
+              </div>
+              <div class="tariff-row">
+                <span>Tier 3 (301–600 kWh)</span>
+                <strong class="mono">RM 0.516 / kWh</strong>
+              </div>
+              <div class="tariff-row">
+                <span>Projected Monthly</span>
+                <strong class="mono" style="color:var(--blue-11);" id="tariff-monthly-est">42.6 kWh · RM 9.29</strong>
+              </div>
+            </div>
+
+            <div class="range-field">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <label for="cutoff-slider" style="font-size:12px; font-weight:600;">Overload Auto-Cutoff</label>
+                <button type="button" class="ios-switch on" id="toggle-overload-guard" aria-label="Toggle overload protection"></button>
+              </div>
+              <input type="range" id="cutoff-slider" min="150" max="2400" step="50" value="1000">
+              <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--gray-11);">
+                <span>Limit: <strong class="mono" id="cutoff-slider-label" style="color:var(--gray-12);">1000 VA</strong></span>
+                <span>Trips all relays</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tier 3: Safe Scrollable Switch & Telemetry Event Log -->
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div>
+              <h2 style="font-size:17px;">Switch Activity &amp; Telemetry Log</h2>
+              <p style="font-size:12px; color:var(--gray-11); margin-top:2px;">Timestamped in Malaysia Time (GMT+8)</p>
+            </div>
+            <div class="table-toolbar-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="custom-select" id="cs-log-filter" data-value="all" style="width:162px;">
+                <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="cs-label" id="cs-log-filter-label">All Circuits (6)</span>
+                  <svg class="cs-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="custom-select-menu" role="listbox" aria-label="Filter log by room">
+                  <button type="button" class="custom-select-option selected" role="option" data-val="all">
+                    <span class="cs-opt-left">All Circuits (6)</span>
+                  </button>
+                  <button type="button" class="custom-select-option" role="option" data-val="room1">
+                    <span class="cs-opt-left">Room 1 Only</span>
+                  </button>
+                  <button type="button" class="custom-select-option" role="option" data-val="room2">
+                    <span class="cs-opt-left">Room 2 Only</span>
+                  </button>
+                </div>
+              </div>
+              <div class="custom-select" id="cs-log-pagesize" data-value="10" style="width:132px;">
+                <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="cs-label">10 / page</span>
+                  <svg class="cs-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="custom-select-menu" role="listbox" aria-label="Rows per page">
+                  <button type="button" class="custom-select-option selected" role="option" data-val="10"><span class="cs-opt-left">10 / page</span></button>
+                  <button type="button" class="custom-select-option" role="option" data-val="25"><span class="cs-opt-left">25 / page</span></button>
+                  <button type="button" class="custom-select-option" role="option" data-val="100"><span class="cs-opt-left">100 / page</span></button>
+                  <button type="button" class="custom-select-option" role="option" data-val="1000"><span class="cs-opt-left">1000 / page</span></button>
+                </div>
+              </div>
+              <button type="button" class="liquid-btn btn-sm" id="btn-export-csv">Export CSV</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time (MYT)</th>
+                  <th>Circuit</th>
+                  <th>Room</th>
+                  <th>Action</th>
+                  <th>Voltage</th>
+                  <th>Current</th>
+                  <th>Power</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody id="event-log-tbody"></tbody>
+            </table>
+          </div>
+          <!-- Mobile Native Card Feed (Shown on phones <= 768px) -->
+          <div class="mobile-log-list" id="mobile-log-list" aria-label="Mobile switch activity feed"></div>
+
+          <!-- Pagination Footer Bar -->
+          <div class="table-pagination" id="log-pagination-bar">
+            <span class="mono" style="font-size:12px; color:var(--gray-11);" id="log-page-summary">Showing 0 of 0 events</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button type="button" class="liquid-btn btn-sm" id="btn-log-prev">&larr; Prev</button>
+              <span class="mono" style="font-size:12px; font-weight:600; color:var(--gray-12);" id="log-page-indicator">Page 1 / 1</span>
+              <button type="button" class="liquid-btn btn-sm" id="btn-log-next">Next &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Grounded Footer inside Sheet -->
+        <footer style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding-top:12px; border-top:1px solid var(--gray-6); font-size:12px; color:var(--gray-11);">
+          <span>&copy; <span id="copyright-year">2026</span> WattsOn Smart Energy Monitoring. All rights reserved.</span>
+          <div style="display:flex; gap:16px;">
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/login">Account Access</a>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== SETTINGS & DEVICE LINK MODAL ===================== -->
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="liquid-glass-modal modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="metric-eyebrow">Hardware &amp; Workspace</p>
+          <h2 id="settings-modal-title" style="font-size:20px; margin-top:2px;">WattsOn Node Settings</h2>
+        </div>
+        <button type="button" class="liquid-btn btn-sm" id="btn-close-settings" aria-label="Close settings">Close</button>
+      </div>
+
+      <div class="modal-grid">
+        <div class="subcard">
+          <h3 style="font-size:14.5px;">Pair / Join ESP32 Controller</h3>
+          <p style="font-size:12px; color:var(--gray-11);">
+            Link an ESP32 Smart DB Box using its Wi-Fi MAC address. Multiple roommate or staff accounts can link the same MAC to share live controls &amp; telemetry.
+          </p>
+          <div style="font-size:11.5px; padding:8px 10px; border-radius:12px; background:var(--gray-3); border:1px solid var(--gray-6); color:var(--gray-11);">
+            Account: <strong id="settings-account-email" style="color:var(--gray-12);">Not signed in (Demo Preview)</strong><br>
+            MQTT Broker: <span class="mono" style="color:var(--blue-11);">wattsonmqtt.flowkraft.xyz:1896</span>
+          </div>
+          <div>
+            <label for="input-device-name" class="field-label">Controller Name</label>
+            <input type="text" id="input-device-name" class="field-input" placeholder="Office Level 18 DB" value="WattsOn Office DB">
+          </div>
+          <div>
+            <label for="input-device-mac" class="field-label">ESP32 MAC Address</label>
+            <input type="text" id="input-device-mac" class="field-input mono" placeholder="AA:BB:CC:DD:EE:FF">
+          </div>
+          <button type="button" class="liquid-btn btn-primary" id="btn-pair-device">Link Controller to Account</button>
+        </div>
+
+        <div class="subcard">
+          <h3 style="font-size:14.5px;">Hardware Pinout Reference</h3>
+          <div style="display:flex; flex-direction:column; gap:6px; font-size:12px;" class="mono">
+            <div class="tariff-row"><span>#1 R1-Socket1</span><strong>C0 · Relay 5 (GPIO26)</strong></div>
+            <div class="tariff-row"><span>#2 R1-Socket2</span><strong>C1 · Relay 8 (GPIO25)</strong></div>
+            <div class="tariff-row"><span>#3 R2-Socket1</span><strong>C2 · Relay 3 (GPIO18)</strong></div>
+            <div class="tariff-row"><span>#4 R2-Socket2</span><strong>C3 · Relay 4 (GPIO27)</strong></div>
+            <div class="tariff-row"><span>#5 R1-Lamp</span><strong>C4 · Relay 1 (GPIO23)</strong></div>
+            <div class="tariff-row"><span>#6 R2-Lamp</span><strong>C5 · Relay 2 (GPIO19)</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subcard">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong style="font-size:13.5px;">My Paired ESP32 Controllers</strong>
+            <p style="font-size:12px; color:var(--gray-11);" id="paired-devices-summary">Sign in to pair and isolate your personal ESP32 hardware.</p>
+          </div>
+          <span class="pill-badge blue mono">wattsonmqtt.flowkraft.xyz:1896</span>
+        </div>
+        <div id="paired-devices-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+      <div class="subcard" style="flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <div>
+          <strong style="font-size:13.5px;">Install WattsOn Mobile App (Android &amp; iOS)</strong>
+          <p style="font-size:12px; color:var(--gray-11);">Install WattsOn directly onto your phone home screen for full-screen native access.</p>
+        </div>
+        <button type="button" class="liquid-btn btn-primary btn-sm" id="btn-settings-install">Install App</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== AUTOMATED SCHEDULES MODAL ===================== -->
+  <div class="modal-backdrop" id="schedules-modal" role="dialog" aria-modal="true" aria-labelledby="schedules-modal-title">
+    <div class="liquid-glass-modal admin-modal-card" style="max-width:780px;">
+      <div class="modal-head">
+        <div>
+          <p class="metric-eyebrow">Automation · Malaysia Time (MYT GMT+8)</p>
+          <h2 id="schedules-modal-title" style="font-size:20px; margin-top:2px;">Automated ON / OFF Schedules</h2>
+        </div>
+        <button type="button" class="liquid-btn btn-sm" id="btn-close-schedules">Close</button>
+      </div>
+
+      <form id="form-create-schedule" class="subcard" style="gap:12px;">
+        <strong style="font-size:13.5px;">Create New Schedule</strong>
+        <div class="schedule-form-grid">
+          <div>
+            <label for="sched-name" class="field-label">Schedule Label</label>
+            <input type="text" id="sched-name" class="field-input" required placeholder="Morning Office Lights">
+          </div>
+          <div>
+            <span class="field-label">Target Circuit / Room</span>
+            <div class="custom-select" id="cs-sched-target" data-value="all:0">
+              <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="cs-label">All Circuits (6)</span>
+                <svg class="cs-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="custom-select-menu" role="listbox">
+                <button type="button" class="custom-select-option selected" role="option" data-val="all:0"><span class="cs-opt-left">All Circuits (6)</span></button>
+                <button type="button" class="custom-select-option" role="option" data-val="room:1"><span class="cs-opt-left">Room 1 (All 3 Circuits)</span></button>
+                <button type="button" class="custom-select-option" role="option" data-val="room:2"><span class="cs-opt-left">Room 2 (All 3 Circuits)</span></button>
+                <button type="button" class="custom-select-option" role="option" data-val="channel:0"><span class="cs-opt-left">Room 1 · Socket 1</span></button>
+                <button type="button" class="custom-select-option" role="option" data-val="channel:1"><span class="cs-opt-left">Room 1 · Socket 2</span></button>
+                <button type="button" class="custom-select-option" role="option" data-val="channel:4"><span class="cs-opt-left">Room 1 · Ceiling Lamp</span></button>
+                <button type="button" class="custom-select-option" role="option" data-val="channel:2"><span class="cs-opt-left">Room 2 · Socket 1</span></button>
+                <button type="button" class="custom-select-option" role="option" data-val="channel:3"><span class="cs-opt-left">Room 2 · Socket 2</span></button>
+                <button type="button" class="custom-select-option" role="option" data-val="channel:5"><span class="cs-opt-left">Room 2 · Ceiling Lamp</span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <span class="field-label">Action</span>
+            <div class="custom-select" id="cs-sched-action" data-value="ON">
+              <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="cs-label">Turn ON</span>
+                <svg class="cs-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="custom-select-menu" role="listbox">
+                <button type="button" class="custom-select-option selected" role="option" data-val="ON"><span class="cs-opt-left">Turn ON</span></button>
+                <button type="button" class="custom-select-option" role="option" data-val="OFF"><span class="cs-opt-left">Turn OFF</span></button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label for="sched-time" class="field-label">Time (MYT)</label>
+            <input type="time" id="sched-time" class="field-input mono" required value="08:30">
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <div class="day-pill-group" id="sched-days-group" aria-label="Repeat days">
+            <button type="button" class="day-pill active" data-day="0">Mon</button>
+            <button type="button" class="day-pill active" data-day="1">Tue</button>
+            <button type="button" class="day-pill active" data-day="2">Wed</button>
+            <button type="button" class="day-pill active" data-day="3">Thu</button>
+            <button type="button" class="day-pill active" data-day="4">Fri</button>
+            <button type="button" class="day-pill" data-day="5">Sat</button>
+            <button type="button" class="day-pill" data-day="6">Sun</button>
+          </div>
+          <button type="submit" class="liquid-btn btn-primary btn-sm" id="btn-save-schedule">Add Schedule</button>
+        </div>
+      </form>
+
+      <div id="schedules-list" class="admin-list-stack"></div>
+    </div>
+  </div>
+
+  <!-- ===================== iOS SAFARI INSTALL GUIDE MODAL ===================== -->
+  <div class="modal-backdrop" id="ios-install-modal" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
+    <div class="liquid-glass-modal modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <div>
+          <p class="metric-eyebrow">Install on iPhone / iPad</p>
+          <h2 id="ios-install-title" style="font-size:19px; margin-top:2px;">Add WattsOn to Home Screen</h2>
+        </div>
+        <button type="button" class="liquid-btn btn-sm" id="btn-close-ios-install">Close</button>
+      </div>
+      <div class="subcard" style="gap:10px; font-size:13px; color:var(--gray-11);">
+        <p><strong style="color:var(--gray-12);">1.</strong> Open <span class="mono">wattson.flowkraft.xyz</span> in <strong>Safari</strong> (or Chrome on iOS).</p>
+        <p><strong style="color:var(--gray-12);">2.</strong> Tap the <strong>Share</strong> icon (<span class="mono">↑</span>) at the bottom or top bar.</p>
+        <p><strong style="color:var(--gray-12);">3.</strong> Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</p>
+      </div>
+      <p style="font-size:11.5px; color:var(--gray-11);">On <strong>Android Chrome</strong>, tap <strong>Install App</strong> directly or choose <em>Menu (⋮) → Install app</em>.</p>
+    </div>
+  </div>
+
+  <!-- ===================== ADMIN CONTROL PANEL MODAL (Admin-Only) ===================== -->
+  <div class="modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="liquid-glass-modal admin-modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="metric-eyebrow">Administrator Console</p>
+          <h2 id="admin-modal-title" style="font-size:21px; margin-top:2px;">WattsOn Admin Control Panel</h2>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="liquid-btn btn-sm" id="btn-admin-refresh">Refresh</button>
+          <button type="button" class="liquid-btn btn-sm" id="btn-close-admin">Close</button>
+        </div>
+      </div>
+
+      <!-- Admin KPI Strip -->
+      <div class="admin-stat-strip">
+        <div class="admin-stat-box">
+          <div class="lbl">Total Users</div>
+          <div class="val mono" id="adm-stat-users">0</div>
+        </div>
+        <div class="admin-stat-box">
+          <div class="lbl">Admins</div>
+          <div class="val mono" id="adm-stat-admins">0</div>
+        </div>
+        <div class="admin-stat-box">
+          <div class="lbl">Locked Rooms</div>
+          <div class="val mono" id="adm-stat-locked" style="color:var(--status-danger);">0</div>
+        </div>
+        <div class="admin-stat-box">
+          <div class="lbl">Audit Events</div>
+          <div class="val mono" id="adm-stat-audits">0</div>
+        </div>
+      </div>
+
+      <!-- Admin Section Tabs -->
+      <div class="segmented-control" style="align-self:flex-start;">
+        <button type="button" class="segmented-option active" data-admin-tab="users">Users &amp; Admins</button>
+        <button type="button" class="segmented-option" data-admin-tab="rooms">Room Locks &amp; 30-Day Data</button>
+        <button type="button" class="segmented-option" data-admin-tab="audit">Login &amp; Action Logs</button>
+      </div>
+
+      <!-- Tab 1: Users & Admin Role Management -->
+      <section id="admin-tab-users" class="admin-list-stack">
+        <form id="form-add-admin" class="subcard" style="gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <strong style="font-size:13.5px;">Add or Promote Another Admin</strong>
+            <span style="font-size:11.5px; color:var(--gray-11);">Enter an existing user&rsquo;s email to promote, or include password to create a new Admin directly</span>
+          </div>
+          <div class="add-admin-grid">
+            <input type="email" id="add-admin-email" class="field-input" required placeholder="newadmin@domain.com">
+            <input type="text" id="add-admin-name" class="field-input" placeholder="Full Name (optional if registered)">
+            <input type="password" id="add-admin-password" class="field-input" placeholder="Temp Password (only if new user)">
+            <button type="submit" class="liquid-btn btn-primary" id="btn-add-admin-submit">Add / Promote Admin</button>
+          </div>
+        </form>
+        <div id="admin-users-list" class="admin-list-stack"></div>
+      </section>
+
+      <!-- Tab 2: Cross-Device Room Power-Off Lock & 30-Day Seeder -->
+      <section id="admin-tab-rooms" class="admin-list-stack" style="display:none;"></section>
+
+      <!-- Tab 3: Full Audit Logs (Who Logged In & Every Action) -->
+      <section id="admin-tab-audit" style="display:none; flex-direction:column; gap:12px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:12px; color:var(--gray-11);">All logins, admin role edits, room locks, and relay actions (MYT GMT+8)</span>
+          <div class="segmented-control" id="audit-filter-pills">
+            <button type="button" class="segmented-option active" data-audit-filter="ALL">All</button>
+            <button type="button" class="segmented-option" data-audit-filter="LOGIN">Logins</button>
+            <button type="button" class="segmented-option" data-audit-filter="ROOM_LOCK">Locks</button>
+            <button type="button" class="segmented-option" data-audit-filter="SWITCH_LOAD">Switches</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-scroll" style="display:block; max-height:340px; overflow:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time (MYT)</th>
+                  <th>User</th>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>Details</th>
+                  <th>IP</th>
+                </tr>
+              </thead>
+              <tbody id="admin-audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Mobile Thumb-Friendly Bottom Tab Bar (Only visible on phones <= 768px) -->
+  <nav class="mobile-tab-bar" aria-label="Mobile quick navigation">
+    <button type="button" class="mobile-tab-btn active" data-mob-nav="office">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <span>3D View</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-mob-nav="switches">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="7" ry="7"/><circle cx="16" cy="12" r="3"/></svg>
+      <span>Switches</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-mob-nav="analytics">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+      <span>Analytics</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-mob-nav="schedules">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Timer</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-mob-nav="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" id="mob-nav-admin" data-mob-nav="admin" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>Admin</span>
+    </button>
+  </nav>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- CDN Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- WattsOn Modules -->
+  <script src="/js/office-3d.js?v=20261227"></script>
+  <script src="/js/charts.js?v=20261227"></script>
+  <script src="/js/app.js?v=20261227b"></script>
+</body>
+</html>

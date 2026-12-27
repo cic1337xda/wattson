@@ -1,0 +1,108 @@
+services:
+  wattson_db:
+    image: postgres:16-alpine
+    container_name: wattson_db
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Kuala_Lumpur
+      PGTZ: Asia/Kuala_Lumpur
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - wattson_pgdata:/var/lib/postgresql/data
+    networks:
+      - pwn20wnd-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  wattson_mqtt:
+    image: eclipse-mosquitto:2.0
+    container_name: wattson_mqtt
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Kuala_Lumpur
+    ports:
+      - "${MQTT_PORT}:1883"
+      - "${MQTT_WS_PORT}:9001"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      - pwn20wnd-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  wattson_backend:
+    build: ./backend
+    container_name: wattson_backend
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT}:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - TZ=Asia/Kuala_Lumpur
+      - DATABASE_URL=${DATABASE_URL}
+      - SECRET_KEY=${SECRET_KEY}
+      - ALGORITHM=${ALGORITHM}
+      - ACCESS_TOKEN_EXPIRE_HOURS=${ACCESS_TOKEN_EXPIRE_HOURS}
+      - COOKIE_SECURE=${COOKIE_SECURE}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL}
+      - SUPER_ADMIN_EMAIL=${SUPER_ADMIN_EMAIL}
+      - MQTT_BROKER_HOST=${MQTT_BROKER_HOST}
+      - MQTT_BROKER_PORT=${MQTT_BROKER_PORT}
+      - MQTT_TOPIC_PREFIX=${MQTT_TOPIC_PREFIX:-wattson}
+      - APP_ENV=${APP_ENV}
+    depends_on:
+      wattson_db:
+        condition: service_healthy
+      wattson_mqtt:
+        condition: service_started
+    networks:
+      - pwn20wnd-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  wattson_frontend:
+    build: ./frontend
+    container_name: wattson_frontend
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Kuala_Lumpur
+    ports:
+      - "${FRONTEND_PORT}:80"
+    depends_on:
+      - wattson_backend
+    networks:
+      - pwn20wnd-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  wattson_pgdata:
+
+networks:
+  pwn20wnd-network:
+    external: true

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>WattsOn — Smart Building Authorization Gateway</title>
+  <meta name="description" content="Sign in to WattsOn for live 3D smart building switch control, calibrated AC energy monitoring, and TNB tariff analytics.">
+  <meta name="theme-color" content="#111113">
+  <link rel="canonical" href="https://wattson.flowkraft.xyz/login">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WattsOn">
+  <meta property="og:url" content="https://wattson.flowkraft.xyz/login">
+  <meta property="og:title" content="WattsOn — Smart Building Authorization Gateway">
+  <meta property="og:description" content="Live 3D two-room office switchboard and real-time AC energy telemetry.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="WattsOn — Smart Building Authorization Gateway">
+  <meta name="twitter:description" content="Live 3D two-room office switchboard and real-time AC energy telemetry.">
+
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WattsOn">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/css/style.css?v=20261227">
+</head>
+<body class="dark">
+  <a href="#auth-main" class="skip-link">Skip to sign in</a>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <div class="login-cinema">
+    <!-- Full-Bleed Real-Time 3D Skyscraper Two-Room Office Cinema Backdrop -->
+    <div class="login-backdrop" aria-hidden="true">
+      <div id="login-3d-stage"></div>
+    </div>
+
+    <!-- Minimal Studio Topbar -->
+    <header class="login-topbar">
+      <a href="/" class="login-brand-chip">
+        <img src="/favicon.svg" alt="" class="brand-mark" width="28" height="28">
+        <span class="login-brand-meta">
+          <span class="login-brand-name">WattsOn</span>
+          <span class="login-brand-tag">Smart Building Energy</span>
+        </span>
+      </a>
+
+      <div class="bubble-cluster">
+        <button type="button" id="cinema-pause-btn" class="nav-bubble" aria-label="Pause background 3D animation" aria-pressed="false" title="Pause or resume 3D preview">
+          <svg id="cinema-pause-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+        </button>
+
+        <button type="button" id="theme-toggle-btn" class="nav-bubble" aria-label="Switch light or dark theme" title="Switch Day / Night sky">
+          <svg id="login-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="login-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Seamless Cinema Stage Grid: Hero Copy Left + Frosted Liquid Glass Auth Card Right -->
+    <main id="auth-main" class="login-stage-grid" data-enter>
+      <div class="login-hero-copy">
+        <h1>Smart switching, live building telemetry.</h1>
+        <p>Real-time 3D two-room circuit control synchronized with calibrated AC voltage, 6-channel current sensing, and TNB tariff analytics.</p>
+        <div class="showcase-metrics" aria-label="Live simulated preview telemetry">
+          <div class="kinetic-pill">
+            <span class="kinetic-dot ok"></span>
+            <span>Grid</span>
+            <strong id="showcase-voltage" class="mono">237.5 V</strong>
+          </div>
+          <div class="kinetic-pill">
+            <span class="kinetic-dot"></span>
+            <span>Load</span>
+            <strong id="showcase-power" class="mono">114.7 VA</strong>
+          </div>
+          <div class="kinetic-pill">
+            <span>Circuits</span>
+            <strong id="showcase-active" class="mono">3 / 6 ON</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="liquid-glass auth-floating-card">
+        <!-- Inline Status Alert -->
+        <div id="auth-alert" style="display:none; padding:10px 13px; border-radius:14px; font-size:12.5px; font-weight:500;"></div>
+
+        <!-- 1. SIGN IN VIEW -->
+        <section id="login-view">
+          <div style="margin-bottom: 18px;">
+            <h2 class="auth-title">Operator sign in</h2>
+            <p class="auth-sub">Access your ESP32 switchboard and live room telemetry.</p>
+          </div>
+
+          <form id="login-form" class="auth-form">
+            <div>
+              <label for="login-email" class="field-label">Email address</label>
+              <input type="email" id="login-email" class="field-input" placeholder="operator@domain.com" required autocomplete="email">
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label for="login-password" class="field-label">Password</label>
+                <button type="button" data-switch-view="forgot" class="auth-link" style="font-size:12px; margin-bottom:6px;">Forgot password?</button>
+              </div>
+              <input type="password" id="login-password" class="field-input" placeholder="Enter your password" required autocomplete="current-password">
+            </div>
+
+            <button type="submit" id="login-submit-btn" class="liquid-btn btn-primary" style="width:100%; height:42px; margin-top:4px;">
+              Sign in
+            </button>
+          </form>
+
+          <div class="auth-switch-row">
+            <span>New to WattsOn?</span>
+            <button type="button" data-switch-view="register" class="auth-link">Create account</button>
+          </div>
+        </section>
+
+        <!-- 2. REGISTER VIEW -->
+        <section id="register-view" style="display:none;">
+          <div style="margin-bottom: 16px;">
+            <h2 class="auth-title">Create account</h2>
+            <p class="auth-sub">A 6-digit verification code will be sent via Resend.</p>
+          </div>
+
+          <form id="register-form" class="auth-form">
+            <div>
+              <label for="reg-name" class="field-label">Full name</label>
+              <input type="text" id="reg-name" class="field-input" placeholder="Faiz Rahman" required autocomplete="name">
+            </div>
+
+            <div>
+              <label for="reg-email" class="field-label">Email address</label>
+              <input type="email" id="reg-email" class="field-input" placeholder="name@domain.com" required autocomplete="email">
+            </div>
+
+            <div>
+              <label for="reg-password" class="field-label">Password (8+ chars, upper, lower, number, symbol)</label>
+              <input type="password" id="reg-password" class="field-input" placeholder="Create a strong password" required autocomplete="new-password">
+              <div class="strength-meter">
+                <div id="reg-strength-bar" class="strength-bar"></div>
+              </div>
+              <div id="reg-strength-text" class="strength-text"></div>
+            </div>
+
+            <button type="submit" id="reg-submit-btn" class="liquid-btn btn-primary" style="width:100%; height:42px;">
+              Continue &amp; Send OTP
+            </button>
+          </form>
+
+          <div class="auth-switch-row">
+            <span>Already have an account?</span>
+            <button type="button" data-switch-view="login" class="auth-link">Sign in</button>
+          </div>
+        </section>
+
+        <!-- 3. 6-BOX OTP VERIFICATION VIEW -->
+        <section id="otp-view" style="display:none;">
+          <div style="margin-bottom: 16px;">
+            <h2 class="auth-title">Verify identity</h2>
+            <p class="auth-sub">
+              Enter the 6-digit code sent to <strong id="otp-target-email" style="color:var(--gray-12);"></strong>.
+            </p>
+          </div>
+
+          <form id="otp-form" class="auth-form">
+            <div class="otp-grid" id="otp-boxes" aria-label="6-digit verification code">
+              <input class="otp-cell" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit 1" required>
+              <input class="otp-cell" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2" required>
+              <input class="otp-cell" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3" required>
+              <input class="otp-cell" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4" required>
+              <input class="otp-cell" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5" required>
+              <input class="otp-cell" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6" required>
+            </div>
+
+            <button type="submit" id="otp-submit-btn" class="liquid-btn btn-primary" style="width:100%; height:42px; margin-top:4px;">
+              Verify &amp; enter
+            </button>
+
+            <button type="button" id="resend-otp-btn" class="liquid-btn" style="width:100%;">
+              Resend verification code
+            </button>
+          </form>
+
+          <div class="auth-switch-row">
+            <button type="button" data-switch-view="login" class="auth-link" style="color:var(--gray-11);">&larr; Back to sign in</button>
+          </div>
+        </section>
+
+        <!-- 4. FORGOT PASSWORD VIEW -->
+        <section id="forgot-view" style="display:none;">
+          <div style="margin-bottom: 16px;">
+            <h2 class="auth-title">Password recovery</h2>
+            <p class="auth-sub">Enter your registered email to receive a 6-digit recovery code.</p>
+          </div>
+
+          <form id="forgot-form" class="auth-form">
+            <div>
+              <label for="forgot-email" class="field-label">Email address</label>
+              <input type="email" id="forgot-email" class="field-input" placeholder="name@domain.com" required autocomplete="email">
+            </div>
+
+            <button type="submit" id="forgot-submit-btn" class="liquid-btn btn-primary" style="width:100%; height:42px; margin-top:4px;">
+              Send recovery code
+            </button>
+          </form>
+
+          <div class="auth-switch-row">
+            <button type="button" data-switch-view="login" class="auth-link">&larr; Back to sign in</button>
+          </div>
+        </section>
+
+        <!-- 5. RESET PASSWORD VIEW -->
+        <section id="reset-view" style="display:none;">
+          <div style="margin-bottom: 16px;">
+            <h2 class="auth-title">Set new password</h2>
+            <p class="auth-sub">Confirm your 6-digit code and choose a new password.</p>
+          </div>
+
+          <form id="reset-form" class="auth-form">
+            <input type="hidden" id="reset-email-hidden">
+
+            <div>
+              <label for="reset-otp-code" class="field-label">6-digit recovery code</label>
+              <input type="text" id="reset-otp-code" class="field-input mono" maxlength="6" inputmode="numeric" placeholder="000000" required style="text-align:center; letter-spacing:0.25em; font-size:16px;">
+            </div>
+
+            <div>
+              <label for="reset-new-password" class="field-label">New password</label>
+              <input type="password" id="reset-new-password" class="field-input" placeholder="8+ chars, upper, lower, number, symbol" required autocomplete="new-password">
+              <div class="strength-meter">
+                <div id="reset-strength-bar" class="strength-bar"></div>
+              </div>
+              <div id="reset-strength-text" class="strength-text"></div>
+            </div>
+
+            <button type="submit" id="reset-submit-btn" class="liquid-btn btn-primary" style="width:100%; height:42px; margin-top:4px;">
+              Save new password
+            </button>
+          </form>
+
+          <div class="auth-switch-row">
+            <button type="button" data-switch-view="login" class="auth-link">&larr; Cancel</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="login-bottom-bar">
+      <span>&copy; <span id="copyright-year">2026</span> WattsOn Smart Energy Monitoring</span>
+      <div style="display:flex; gap:18px;">
+        <a href="/">Live Dashboard</a>
+        <a href="/privacy">Privacy Policy</a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="/js/office-3d.js?v=20261227"></script>
+  <script src="/js/auth.js?v=20261227"></script>
+</body>
+</html>

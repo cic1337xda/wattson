@@ -1,0 +1,15 @@
+# WattsOn — Smart Building Switch & Energy Monitoring Platform
+
+> WattsOn is a real-time IoT smart switching and electrical energy monitoring system built on ESP32, 6x ZMCT103C current sensors (via CD74HC4067 analog multiplexer), 1x ZMPT101B AC voltage reference, and an 8-channel relay board, paired with an interactive 3D two-room office digital twin and FastAPI + MQTT + PostgreSQL backend.
+
+## Architecture
+- **Rooms Monitored:** 2 Office Rooms (Room 1 & Room 2)
+- **Total Controlled Loads:** 6 independent circuits (1 overhead lamp + 2 power sockets per room)
+- **Real-Time Telemetry:** Mains AC Voltage (Vrms), Per-Circuit Current (Arms), Apparent Power (VA), Cumulative Energy (kWh), and TNB Malaysia Domestic Tariff Cost Estimation (RM)
+- **Control Plane:** Instant remote relay switching via MQTT (`port 1896`) & WebSockets, plus automatic overload cutoff protection.
+
+## Public Routes
+- `/` — Interactive 3D Two-Room Office Digital Twin & Live Energy Analytics Dashboard
+- `/login` — Secure Email + Password Authentication with 6-Digit Email OTP & Password Reset
+- `/privacy` — Privacy Policy & Data Handling Notice
+- `/api/v1/health` — Live Service & PostgreSQL Healthcheck Endpoint
