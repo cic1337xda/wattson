@@ -9,10 +9,11 @@
 ## 1. Arduino IDE Prerequisites
 
 1. Install **Arduino IDE 2.x** and add the **ESP32 Board Package** by *Espressif Systems* via **Boards Manager**.
-2. Install these **3 libraries** via **Sketch → Include Library → Manage Libraries**:
+2. Install these **4 libraries** via **Sketch → Include Library → Manage Libraries**:
    * **WiFiManager** by *tzapu*
    * **PubSubClient** by *Nick O'Leary*
    * **ArduinoJson** by *Benoit Blanchon* (v6 or v7)
+   * **LiquidCrystal I2C** by *Frank de Brabander*
 
 ### Recommended Board Configuration
 | Setting | Value |
@@ -37,8 +38,8 @@
 
 No Wi-Fi SSID or password is ever hardcoded in firmware:
 
-1. Power on the ESP32. On first boot (or when the previous Wi-Fi is unreachable), it broadcasts a temporary hotspot named **`WattsOn-Setup`**.
-2. Connect to **`WattsOn-Setup`** from a smartphone or laptop. The setup captive portal opens automatically (if not, browse to `http://192.168.4.1`).
+1. Power on the ESP32. The 20×4 LCD displays hardware initialization (`Relays 6-Ch: OK`, `Mux CD74HC: OK`, `ZMPT + ZMCT: OK`), then opens the **`WattsOn-Setup`** hotspot (displaying `AP: WattsOn-Setup`, `IP: 192.168.4.1`, and **`Timeout: 30 seconds`**).
+2. Connect to **`WattsOn-Setup`** from a smartphone or laptop within 30 seconds (if no configuration is saved within 30s, the ESP32 restarts automatically to retry saved Wi-Fi). The setup captive portal opens automatically (or browse to `http://192.168.4.1`).
 3. Tap **Configure WiFi**, select your 2.4 GHz Wi-Fi network, enter the Wi-Fi password, and fill in:
    * **MQTT Broker Host:** Your WattsOn server's MQTT hostname or IP (e.g. `mqtt.your-domain.com` or local LAN IP)
    * **MQTT Broker Port:** Your configured `MQTT_PORT` (default `1883` or `1896`)

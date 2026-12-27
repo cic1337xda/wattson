@@ -91,7 +91,9 @@
 | `GPIO 16` | `CD74HC4067` (`S0`) | Mux Address Bit 0 | `3.3 V` Digital Output (`S3` & `EN` tied to `GND`) |
 | `GPIO 17` | `CD74HC4067` (`S1`) | Mux Address Bit 1 | `3.3 V` Digital Output |
 | `GPIO 4` | `CD74HC4067` (`S2`) | Mux Address Bit 2 | `3.3 V` Digital Output |
-| `GPIO 0` | Onboard `BOOT` Button | Wi-Fi Reset Trigger | `INPUT_PULLUP` — hold **5 seconds** to open `WattsOn-Setup` |
+| `GPIO 21` | I2C LCD 20×4 (`SDA`) | Live Display & Switch Toast Data | Hardware I2C `SDA` (auto-detects `0x27` / `0x3F`, `5 V` VCC) |
+| `GPIO 22` | I2C LCD 20×4 (`SCL`) | Live Display & Switch Toast Clock | Hardware I2C `SCL` |
+| `GPIO 0` | Onboard `BOOT` Button | Wi-Fi Reset Trigger | `INPUT_PULLUP` — hold **5 seconds** to open `WattsOn-Setup` (`30 s` timeout) |
 | `VIN / GND` | Hi-Link `HLK-10M05` | `5 V / 2 A` Star Power Rail | Isolated AC 230V → 5V DC (separate branch to Relay `DC+`) |
 | `3.3V / GND` | All Sensors & Mux | Regulated `3.3 V` Logic Rail | Powers `ZMPT101B`, `6× ZMCT103C`, `CD74HC4067`, bias divider |
 
@@ -106,6 +108,7 @@
 * **Admin Control Panel & Penalty Room Power-Off Lock:** Server-enforced RBAC console to promote/add admins, inspect full login & switch audit trails, and power off & lock Room 1 or Room 2 across REST, Scheduler, and MQTT layers.
 * **Installable Android & iOS PWA:** Native Chrome `beforeinstallprompt` install flow on Android/Desktop and Safari *Add to Home Screen* guide on iOS, powered by a network-first Service Worker.
 * **Strict Hardware Presence & Safety:** `5 s` MQTT LWT keep-alive + `10 s` server/client heartbeat watchdog for instant Online/Offline accuracy, plus configurable **Overload Auto-Cutoff** protection.
+* **On-Device 20×4 I2C LCD Display & Switch Toast Popups:** Displays step-by-step hardware init checks, `WattsOn-Setup` captive portal SSID/IP (`30 s` timeout), auto-rotating live building `kW`/`VA`/`V`/`A` + Room 1 & Room 2 telemetry pages, and instant `2.8 s` popup notifications whenever any switch toggles from the dashboard.
 * **Single-ADC Multiplexed AC RMS Sampling:** Reads 6× `ZMCT103C` current sensors through a `CD74HC4067` multiplexer biased via `2× 10 kΩ` resistors (`~1.65 V` midpoint) over 50 Hz AC windows with automatic DC-offset removal and noise-floor gating.
 
 ---
@@ -182,7 +185,7 @@ curl -s http://localhost:8870/api/v1/health
 > See [`WattsOn/DOCKER_AND_SERVICES.md`](WattsOn/DOCKER_AND_SERVICES.md) for detailed port bindings, reverse proxy setup, and operational commands.
 
 ### 2. Flash & Provision the ESP32 (`esp32 (public)/`)
-1. Open `esp32 (public)/wattson_esp32_controller/wattson_esp32_controller.ino` in **Arduino IDE** with libraries **`WiFiManager`** (tzapu), **`PubSubClient`**, and **`ArduinoJson`** installed.
+1. Open `esp32 (public)/wattson_esp32_controller/wattson_esp32_controller.ino` in **Arduino IDE** with libraries **`WiFiManager`** (tzapu), **`PubSubClient`**, **`ArduinoJson`**, and **`LiquidCrystal I2C`** (Frank de Brabander) installed.
 2. Flash to **`ESP32 Dev Module`** and power on.
 3. Connect your phone/laptop to the **`WattsOn-Setup`** Wi-Fi hotspot, select your Wi-Fi network, enter your MQTT broker host & port, and click **Save**.
 4. Copy the MAC address printed on Serial (`115200 baud`), sign in to the WattsOn web dashboard, and link it in **Settings → Pair / Join ESP32 Controller**.

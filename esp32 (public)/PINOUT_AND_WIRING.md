@@ -63,6 +63,17 @@ MUX (SIG) ─────────┼─────────► ESP32 GPI
 
 ---
 
+## 3B. 20×4 I2C LCD Display (`PCF8574` Backpack)
+
+| LCD I2C Pin | Connect To | Notes |
+| :---: | :--- | :--- |
+| `VCC` | Hi-Link `+5V` (or ESP32 `VIN`) | Standard 5V backlight & contrast supply |
+| `GND` | Common `GND` | Shared ground with ESP32 |
+| `SDA` | ESP32 `GPIO 21` | Default ESP32 hardware I2C data (auto-detects `0x27` or `0x3F`) |
+| `SCL` | ESP32 `GPIO 22` | Default ESP32 hardware I2C clock |
+
+---
+
 ## 4. Power Distribution (Hi-Link 5V 2A — Star Wiring)
 
 Always use **Star Wiring** from the Hi-Link 5V 2A output terminals to avoid relay-coil switching transients resetting the ESP32:

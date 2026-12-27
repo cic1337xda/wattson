@@ -511,7 +511,7 @@
       const rmTodayKwh = rmLoads.reduce((s, l) => s + l.kwhToday, 0);
       const rmMonthly = state.monthlyUsage ? (rm === 1 ? state.monthlyUsage.room1 : state.monthlyUsage.room2) : null;
 
-      setText("insp-room-label", `ROOM ${rm} · 3D AREA SELECTED`);
+      setText("insp-room-label", `ROOM ${rm} · 3D ROOM`);
       setText("insp-hw-badge", "3 CIRCUITS");
       setText("insp-load-name", rm === 1 ? "Room 1 · Workspace" : "Room 2 · Studio Suite");
       setText(
@@ -532,8 +532,8 @@
       setText("insp-current", `${rmCurrent.toFixed(3)} A`);
       setText("insp-m3-lbl", "Apparent");
       setText("insp-power", `${rmPower.toFixed(1)} VA`);
-      setText("insp-wave-label", `Room ${rm} Live Power Trend`);
-      setText("insp-kwh-today", `${rmTodayKwh.toFixed(2)} kWh today · ${state.voltage.toFixed(1)} V`);
+      setText("insp-wave-label", `Room ${rm} Trend`);
+      setText("insp-kwh-today", `${rmTodayKwh.toFixed(2)} kWh · ${state.voltage.toFixed(1)} V`);
 
       if (statePill) {
         if (rmLocked) {
@@ -608,8 +608,8 @@
         setText("insp-current", `${(sel.isOn ? sel.current : 0).toFixed(3)} A`);
         setText("insp-m3-lbl", "Apparent");
         setText("insp-power", `${(sel.isOn ? sel.power : 0).toFixed(1)} VA`);
-        setText("insp-wave-label", "Live Load Waveform");
-        setText("insp-kwh-today", `${sel.kwhToday.toFixed(2)} kWh today · ${state.voltage.toFixed(1)} V`);
+        setText("insp-wave-label", "Live Waveform");
+        setText("insp-kwh-today", `${sel.kwhToday.toFixed(2)} kWh · ${state.voltage.toFixed(1)} V`);
 
         if (appWrap) {
           if (sel.type === "socket") {

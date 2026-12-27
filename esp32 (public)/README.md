@@ -24,7 +24,8 @@ The controller monitors **1× AC Grid Voltage Reference (`ZMPT101B`)** and **6×
 | 6 | **ZMCT103C 5A/5mA Current Sensors** | Per-circuit AC current measurement (2 sockets + 1 lamp per room) |
 | 1 | **CD74HC4067 16-Channel Analog Multiplexer** | Multiplexes 6× ZMCT103C analog signals into 1 ADC1 pin (`GPIO 35`) |
 | 2 | **`10 kΩ` Resistors (1/4W, 1%)** | DC bias voltage divider (`~1.65 V` midpoint) on multiplexer `SIG` |
-| 1 | **Hi-Link 5V 2A AC-DC Module (`HLK-10M05`)** | Isolated 230V AC → 5V DC power rail for ESP32 & relay coils |
+| 1 | **20×4 I2C Character LCD (`PCF8574`)** | Live boot diagnostics, portal SSID/IP, telemetry pages & switch popups (`GPIO 21/22`) |
+| 1 | **Hi-Link 5V 2A AC-DC Module (`HLK-10M05`)** | Isolated 230V AC → 5V DC power rail for ESP32, relay coils & LCD |
 
 ---
 

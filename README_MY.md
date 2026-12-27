@@ -91,7 +91,9 @@
 | `GPIO 16` | `CD74HC4067` (`S0`) | Bit Alamat Mux 0 | Output Digital `3.3 V` (`S3` & `EN` ke `GND`) |
 | `GPIO 17` | `CD74HC4067` (`S1`) | Bit Alamat Mux 1 | Output Digital `3.3 V` |
 | `GPIO 4` | `CD74HC4067` (`S2`) | Bit Alamat Mux 2 | Output Digital `3.3 V` |
-| `GPIO 0` | Butang `BOOT` Papan | Pencetus Reset Wi-Fi | `INPUT_PULLUP` — tahan **5 saat** untuk buka `WattsOn-Setup` |
+| `GPIO 21` | LCD I2C 20×4 (`SDA`) | Data Paparan Langsung & Notifikasi Suis | I2C Perkakasan `SDA` (auto-kesan `0x27` / `0x3F`, `5 V` VCC) |
+| `GPIO 22` | LCD I2C 20×4 (`SCL`) | Jam Paparan Langsung & Notifikasi Suis | I2C Perkakasan `SCL` |
+| `GPIO 0` | Butang `BOOT` Papan | Pencetus Reset Wi-Fi | `INPUT_PULLUP` — tahan **5 saat** untuk buka `WattsOn-Setup` (tamat masa `30 s`) |
 | `VIN / GND` | Hi-Link `HLK-10M05` | Talian Kuasa Star `5 V / 2 A` | AC 230V → DC 5V terasing (cabang berasingan ke Relay `DC+`) |
 | `3.3V / GND` | Semua Sensor & Mux | Talian Logik `3.3 V` | Membekalkan kuasa `ZMPT101B`, `6× ZMCT103C`, `CD74HC4067` |
 
@@ -106,6 +108,7 @@
 * **Panel Kawalan Admin & Kunci Penalti Tutup Kuasa Bilik:** Konsol RBAC di sisi pelayan untuk menambah/menaik taraf pentadbir, menyemak log audit log masuk & pensuisan penuh, serta mematikan kuasa dan mengunci Bilik 1 atau Bilik 2 merentasi API, Penjadual, dan MQTT.
 * **Aplikasi PWA Android & iOS Boleh Dipasang:** Pemasangan terus melalui *prompt* natif Chrome pada Android/Desktop serta panduan *Add to Home Screen* Safari pada iOS menggunakan *Service Worker* berkeutamaan rangkaian.
 * **Pengesanan Kehadiran Ketat & Perlindungan Beban Lampau:** *Keep-alive* MQTT LWT `5 s` + *watchdog* denyut pelayan/klien `10 s` untuk status *Online/Offline* yang tepat, di samping pemotongan automatik **Overload Guard**.
+* **Paparan LCD I2C 20×4 & Notifikasi *Toast* Suis Langsung:** Memaparkan status inisialisasi komponen, SSID/IP portal `WattsOn-Setup` (tamat masa `30 s`), putaran automatik halaman telemetri `kW`/`VA`/`V`/`A` + Bilik 1 & Bilik 2, serta notifikasi *popup* segera `2.8 s` setiap kali suis ditekan daripada papan pemuka.
 * **Pensampelan RMS AC Termultipleks 1-ADC:** Membaca 6× sensor arus `ZMCT103C` melalui multiplekser `CD74HC4067` dengan pembahagi bias `2× 10 kΩ` (`~1.65 V`) sepanjang kitaran AC 50 Hz beserta penyingkiran ofset DC automatik.
 
 ---
@@ -182,7 +185,7 @@ curl -s http://localhost:8870/api/v1/health
 > Rujuk [`WattsOn/DOCKER_AND_SERVICES_MY.md`](WattsOn/DOCKER_AND_SERVICES_MY.md) untuk pemetaan port, proksi terbalik, dan arahan operasi.
 
 ### 2. Muat Naik & Tetapkan ESP32 (`esp32 (public)/`)
-1. Buka `esp32 (public)/wattson_esp32_controller/wattson_esp32_controller.ino` dalam **Arduino IDE** dengan pustaka **`WiFiManager`** (tzapu), **`PubSubClient`**, dan **`ArduinoJson`** dipasang.
+1. Buka `esp32 (public)/wattson_esp32_controller/wattson_esp32_controller.ino` dalam **Arduino IDE** dengan pustaka **`WiFiManager`** (tzapu), **`PubSubClient`**, **`ArduinoJson`**, dan **`LiquidCrystal I2C`** (Frank de Brabander) dipasang.
 2. Muat naik ke **`ESP32 Dev Module`** dan hidupkan kuasa.
 3. Sambungkan telefon atau komputer riba ke *hotspot* Wi-Fi **`WattsOn-Setup`**, pilih rangkaian Wi-Fi anda, masukkan hos & port broker MQTT anda, dan tekan **Save**.
 4. Salin alamat MAC yang dicetak pada Serial Monitor (`115200 baud`), log masuk ke papan pemuka web WattsOn, dan pautkannya dalam **Settings → Pair / Join ESP32 Controller**.

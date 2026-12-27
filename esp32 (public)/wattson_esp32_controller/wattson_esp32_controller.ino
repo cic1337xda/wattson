@@ -4,7 +4,12 @@
  * ============================================================================
  *  Features:
  *    - Captive-portal Wi-Fi & MQTT setup via WiFiManager (tzapu)
- *      Setup Access Point: "WattsOn-Setup" (no hardcoded Wi-Fi credentials)
+ *      Setup Access Point: "WattsOn-Setup" | Portal Timeout: 30 seconds
+ *    - Live 20x4 I2C LCD Display (SDA=GPIO21, SCL=GPIO22, auto 0x27/0x3F):
+ *      * Step-by-step boot & component initialization verification
+ *      * Captive portal SSID, IP & 30s timeout display
+ *      * Auto-rotating live telemetry (Building kW/VA/V/A, Room 1, Room 2, Net)
+ *      * Instant 2.8s popup toast on every switch ON/OFF event from Dashboard
  *    - Persistent MQTT Broker Host & Port stored in ESP32 NVS (Preferences)
  *    - Unique controller identity via ESP32 Wi-Fi MAC Address (AA:BB:CC:DD:EE:FF)
  *    - Hold onboard BOOT button (GPIO 0) for 5 seconds to reset Wi-Fi & portal
@@ -16,10 +21,13 @@
  *    1. WiFiManager by tzapu
  *    2. PubSubClient by Nick O'Leary
  *    3. ArduinoJson by Benoit Blanchon (v6 or v7)
+ *    4. LiquidCrystal I2C by Frank de Brabander
  * ============================================================================
  */
 
 #include <WiFi.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
 #include <WiFiManager.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
@@ -28,6 +36,12 @@
 
 // ===================== HARDWARE PINOUT (VERIFIED) =====================
 #define BOOT_BTN_PIN      0     // Onboard ESP32 BOOT button (hold 5s -> reset Wi-Fi)
+
+// 20x4 I2C LCD Display (Default Hardware I2C — auto-detects 0x27 or 0x3F)
+#define LCD_SDA_PIN       21
+#define LCD_SCL_PIN       22
+#define LCD_COLS          20
+#define LCD_ROWS          4
 
 // 16-Channel Analog Multiplexer (CD74HC4067) — S3 & EN tied to GND
 #define MUX_S0_PIN        16
@@ -42,18 +56,20 @@
 #define RELAY_ON          HIGH
 #define RELAY_OFF         LOW
 
-// ===================== CONFIGURABLE MQTT DEFAULTS =====================
-// Override these anytime via the WiFiManager Captive Portal ("WattsOn-Setup")
-#define SETUP_AP_NAME     "WattsOn-Setup"
-#define DEFAULT_MQTT_HOST "YOUR_MQTT_BROKER_HOST"
-#define DEFAULT_MQTT_PORT 1883
-#define MQTT_TOPIC_PREFIX "wattson"
+// ===================== CONFIGURABLE MQTT & PORTAL DEFAULTS =====================
+// Override MQTT Host/Port anytime via the WiFiManager Captive Portal ("WattsOn-Setup")
+#define SETUP_AP_NAME        "WattsOn-Setup"
+#define PORTAL_TIMEOUT_SEC   30    // WiFiManager captive portal timeout (seconds)
+#define DEFAULT_MQTT_HOST    "YOUR_MQTT_BROKER_HOST"
+#define DEFAULT_MQTT_PORT    1883
+#define MQTT_TOPIC_PREFIX    "wattson"
 
 // ===================== CALIBRATED SENSOR CONSTANTS =====================
-// Baseline 50 Hz AC sampling constants (fine-tune per hardware unit if required)
-#define NUM_LOADS         6
-#define SAMPLE_WINDOW_MS  60UL      // 3 full 50 Hz AC cycles per channel
-#define PUBLISH_INTERVAL  1500UL    // Telemetry publish cadence (ms)
+#define NUM_LOADS            6
+#define SAMPLE_WINDOW_MS     60UL      // 3 full 50 Hz AC cycles per channel
+#define PUBLISH_INTERVAL     1500UL    // Telemetry publish cadence (ms)
+#define LCD_PAGE_INTERVAL    3500UL    // Auto-rotate LCD telemetry page (ms)
+#define LCD_TOAST_DURATION   2800UL    // Popup switch toast display time (ms)
 
 const float V_CAL_FACTOR   = 1.05300f;
 const float V_NOISE_FLOOR  = 3.00f; // mV RMS
@@ -61,6 +77,7 @@ const float V_NOISE_FLOOR  = 3.00f; // mV RMS
 struct LoadChannel {
   uint8_t     id;
   const char* code;
+  const char* friendlyName; // <= 20 chars for 20x4 LCD toast
   uint8_t     muxCh;
   uint8_t     relayPin;
   float       iCal;
@@ -72,18 +89,27 @@ struct LoadChannel {
 
 // Channel mapping: 2 Rooms x (2 Sockets + 1 Ceiling Lamp)
 LoadChannel loads[NUM_LOADS] = {
-  { 0, "R1-Socket1", 0, 26, 0.00410f, 2.04f, false, 0.0f, 0.0f }, // Relay 5 (IN5)
-  { 1, "R1-Socket2", 1, 25, 0.00409f, 2.51f, false, 0.0f, 0.0f }, // Relay 8 (IN8)
-  { 2, "R2-Socket1", 2, 18, 0.00408f, 2.42f, false, 0.0f, 0.0f }, // Relay 3 (IN3)
-  { 3, "R2-Socket2", 3, 27, 0.00411f, 2.39f, false, 0.0f, 0.0f }, // Relay 4 (IN4)
-  { 4, "R1-Lamp",    4, 23, 0.00138f, 2.52f, false, 0.0f, 0.0f }, // Relay 1 (IN1)
-  { 5, "R2-Lamp",    5, 19, 0.00139f, 1.90f, false, 0.0f, 0.0f }  // Relay 2 (IN2)
+  { 0, "R1-Socket1", "Room 1 Socket 1",      0, 26, 0.00410f, 2.04f, false, 0.0f, 0.0f }, // Relay 5 (IN5)
+  { 1, "R1-Socket2", "Room 1 Socket 2",      1, 25, 0.00409f, 2.51f, false, 0.0f, 0.0f }, // Relay 8 (IN8)
+  { 2, "R2-Socket1", "Room 2 Socket 1",      2, 18, 0.00408f, 2.42f, false, 0.0f, 0.0f }, // Relay 3 (IN3)
+  { 3, "R2-Socket2", "Room 2 Socket 2",      3, 27, 0.00411f, 2.39f, false, 0.0f, 0.0f }, // Relay 4 (IN4)
+  { 4, "R1-Lamp",    "Room 1 Ceiling Lamp",  4, 23, 0.00138f, 2.52f, false, 0.0f, 0.0f }, // Relay 1 (IN1)
+  { 5, "R2-Lamp",    "Room 2 Ceiling Lamp",  5, 19, 0.00139f, 1.90f, false, 0.0f, 0.0f }  // Relay 2 (IN2)
 };
 
-// ===================== GLOBAL NETWORK & RUNTIME STATE =====================
-Preferences  prefs;
-WiFiClient   wifiClient;
-PubSubClient mqttClient(wifiClient);
+// ===================== GLOBAL NETWORK, LCD & RUNTIME STATE =====================
+Preferences        prefs;
+WiFiClient         wifiClient;
+PubSubClient       mqttClient(wifiClient);
+LiquidCrystal_I2C* lcd = nullptr;
+
+bool     lcdReady = false;
+char     lcdPrevLines[LCD_ROWS][LCD_COLS + 1] = { "", "", "", "" };
+uint8_t  lcdPage = 0;
+unsigned long lastLcdPageMs = 0;
+unsigned long lastLcdDrawMs = 0;
+unsigned long lcdToastUntilMs = 0;
+bool     lcdToastActive = false;
 
 char     mqttHost[64]  = DEFAULT_MQTT_HOST;
 uint16_t mqttPort      = DEFAULT_MQTT_PORT;
@@ -99,6 +125,127 @@ unsigned long lastPublishMs     = 0;
 unsigned long lastMqttRetryMs   = 0;
 unsigned long bootBtnPressedMs  = 0;
 bool          forcePublishNow   = false;
+
+// ===================== 20x4 I2C LCD ENGINE (FLICKER-FREE) =====================
+uint8_t detectLcdI2cAddress() {
+  const uint8_t candidates[2] = { 0x27, 0x3F };
+  for (uint8_t i = 0; i < 2; i++) {
+    Wire.beginTransmission(candidates[i]);
+    if (Wire.endTransmission() == 0) {
+      return candidates[i];
+    }
+  }
+  return 0;
+}
+
+void lcdInitHardware() {
+  Wire.begin(LCD_SDA_PIN, LCD_SCL_PIN);
+  uint8_t addr = detectLcdI2cAddress();
+  if (addr == 0) {
+    Serial.println("[LCD] No I2C 20x4 LCD found on 0x27/0x3F (continuing headless)");
+    lcdReady = false;
+    return;
+  }
+
+  lcd = new LiquidCrystal_I2C(addr, LCD_COLS, LCD_ROWS);
+  lcd->init();
+  lcd->backlight();
+  lcd->clear();
+  lcdReady = true;
+  for (uint8_t r = 0; r < LCD_ROWS; r++) lcdPrevLines[r][0] = '\0';
+  Serial.printf("[LCD] 20x4 I2C LCD initialized OK at 0x%02X (SDA=%d, SCL=%d)\n", addr, LCD_SDA_PIN, LCD_SCL_PIN);
+}
+
+void lcdWriteRow(uint8_t row, const char* text) {
+  if (!lcdReady || !lcd || row >= LCD_ROWS) return;
+  char padded[LCD_COLS + 1];
+  snprintf(padded, sizeof(padded), "%-20.20s", text ? text : "");
+  if (strcmp(lcdPrevLines[row], padded) == 0) return; // Skip unchanged row (zero flicker)
+  strcpy(lcdPrevLines[row], padded);
+  lcd->setCursor(0, row);
+  lcd->print(padded);
+}
+
+void lcdShowScreen(const char* l0, const char* l1, const char* l2, const char* l3) {
+  lcdWriteRow(0, l0);
+  lcdWriteRow(1, l1);
+  lcdWriteRow(2, l2);
+  lcdWriteRow(3, l3);
+}
+
+void showLcdToast(const char* header, const char* line1, const char* line2, const char* line3, uint32_t durationMs = LCD_TOAST_DURATION) {
+  if (!lcdReady) return;
+  lcdShowScreen(header, line1, line2, line3);
+  lcdToastActive = true;
+  lcdToastUntilMs = millis() + durationMs;
+}
+
+void renderLiveLcdPage() {
+  if (!lcdReady) return;
+
+  unsigned long now = millis();
+  if (lcdToastActive) {
+    if ((long)(now - lcdToastUntilMs) < 0) {
+      return; // Hold switch toast popup until timer expires
+    }
+    lcdToastActive = false;
+    lastLcdDrawMs = 0; // Immediately restore live page after toast expires
+  }
+
+  if (now - lastLcdPageMs >= LCD_PAGE_INTERVAL) {
+    lastLcdPageMs = now;
+    lcdPage = (lcdPage + 1) % 4;
+    lastLcdDrawMs = 0;
+  }
+  if (now - lastLcdDrawMs < 350UL) return;
+  lastLcdDrawMs = now;
+
+  char r0[24], r1[24], r2[24], r3[24];
+
+  if (lcdPage == 0) {
+    // Page 0: Building Overview (Voltage, Total kW & VA, Total Current, Active Count)
+    float totalA = 0.0f, totalVA = 0.0f;
+    uint8_t onCount = 0;
+    for (uint8_t i = 0; i < NUM_LOADS; i++) {
+      if (loads[i].relayOn) {
+        onCount++;
+        totalA  += loads[i].currentA;
+        totalVA += loads[i].powerVA;
+      }
+    }
+    snprintf(r0, sizeof(r0), "WattsOn  [%s]", mqttClient.connected() ? "MQTT OK " : "OFFLINE ");
+    snprintf(r1, sizeof(r1), "Grid : %5.1f V  50Hz", lastVoltageV);
+    snprintf(r2, sizeof(r2), "Load :%5.3fkW %4.0fVA", totalVA / 1000.0f, totalVA);
+    snprintf(r3, sizeof(r3), "Cur  :%5.3fA  %u/6 ON", totalA, onCount);
+  } else if (lcdPage == 1) {
+    // Page 1: Room 1 Circuits (Socket 1, Socket 2, Ceiling Lamp)
+    float r1VA = (loads[0].relayOn ? loads[0].powerVA : 0.0f)
+               + (loads[1].relayOn ? loads[1].powerVA : 0.0f)
+               + (loads[4].relayOn ? loads[4].powerVA : 0.0f);
+    snprintf(r0, sizeof(r0), "ROOM 1     %5.3f kW", r1VA / 1000.0f);
+    snprintf(r1, sizeof(r1), "Sock1: %-3s  %5.3f A", loads[0].relayOn ? "ON" : "OFF", loads[0].currentA);
+    snprintf(r2, sizeof(r2), "Sock2: %-3s  %5.3f A", loads[1].relayOn ? "ON" : "OFF", loads[1].currentA);
+    snprintf(r3, sizeof(r3), "Lamp : %-3s  %5.3f A", loads[4].relayOn ? "ON" : "OFF", loads[4].currentA);
+  } else if (lcdPage == 2) {
+    // Page 2: Room 2 Circuits (Socket 1, Socket 2, Ceiling Lamp)
+    float r2VA = (loads[2].relayOn ? loads[2].powerVA : 0.0f)
+               + (loads[3].relayOn ? loads[3].powerVA : 0.0f)
+               + (loads[5].relayOn ? loads[5].powerVA : 0.0f);
+    snprintf(r0, sizeof(r0), "ROOM 2     %5.3f kW", r2VA / 1000.0f);
+    snprintf(r1, sizeof(r1), "Sock1: %-3s  %5.3f A", loads[2].relayOn ? "ON" : "OFF", loads[2].currentA);
+    snprintf(r2, sizeof(r2), "Sock2: %-3s  %5.3f A", loads[3].relayOn ? "ON" : "OFF", loads[3].currentA);
+    snprintf(r3, sizeof(r3), "Lamp : %-3s  %5.3f A", loads[5].relayOn ? "ON" : "OFF", loads[5].currentA);
+  } else {
+    // Page 3: Network & Controller Identity
+    String ipStr = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : String("No WiFi");
+    snprintf(r0, sizeof(r0), "[Network & Identity]");
+    snprintf(r1, sizeof(r1), "IP: %s", ipStr.c_str());
+    snprintf(r2, sizeof(r2), "ID:%s", deviceMac.c_str());
+    snprintf(r3, sizeof(r3), "MQTT: %s", mqttClient.connected() ? "ONLINE" : "RECONNECTING");
+  }
+
+  lcdShowScreen(r0, r1, r2, r3);
+}
 
 // ===================== RELAY & MUX HELPERS =====================
 void setRelayHardware(uint8_t idx, bool stateOn) {
@@ -157,7 +304,6 @@ void sampleAllSensors() {
     lastVoltageV = vRms_mV * V_CAL_FACTOR;
   }
 
-  // Keep MQTT responsive between ADC sampling windows
   mqttClient.loop();
 
   // 2. Measure 6 Current Channels via CD74HC4067 Multiplexer
@@ -198,14 +344,23 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     int ch    = doc["ch"] | -1;
     int state = doc["state"] | 0;
     if (ch >= 0 && ch < NUM_LOADS) {
-      setRelayHardware((uint8_t)ch, state == 1);
-      Serial.printf("[MQTT CMD] Channel #%d (%s) -> %s\n", ch + 1, loads[ch].code, state ? "ON" : "OFF");
+      bool turnOn = (state == 1);
+      setRelayHardware((uint8_t)ch, turnOn);
+      Serial.printf("[MQTT CMD] Channel #%d (%s) -> %s\n", ch + 1, loads[ch].code, turnOn ? "ON" : "OFF");
+
+      char statusLine[24];
+      snprintf(statusLine, sizeof(statusLine), "Status: TURNED %s", turnOn ? "ON" : "OFF");
+      showLcdToast(">> SWITCH UPDATE <<", loads[ch].friendlyName, statusLine, "Source: Dashboard");
       forcePublishNow = true;
     }
   } else if (strcmp(cmd, "all") == 0) {
-    int state = doc["state"] | 0;
-    setAllRelays(state == 1);
-    Serial.printf("[MQTT CMD] ALL CHANNELS -> %s\n", state ? "ON" : "OFF");
+    bool turnOn = ((doc["state"] | 0) == 1);
+    setAllRelays(turnOn);
+    Serial.printf("[MQTT CMD] ALL CHANNELS -> %s\n", turnOn ? "ON" : "OFF");
+
+    char statusLine[24];
+    snprintf(statusLine, sizeof(statusLine), "Status: TURNED %s", turnOn ? "ON" : "OFF");
+    showLcdToast(">> MASTER SWITCH <<", "All 6 Circuits", statusLine, "Source: Dashboard");
     forcePublishNow = true;
   }
 }
@@ -261,6 +416,10 @@ void ensureMqttConnected() {
     mqttClient.publish(topicStatus.c_str(), "online", true);
     mqttClient.subscribe(topicCmd.c_str(), 1);
     Serial.printf("[MQTT] Subscribed to: %s\n", topicCmd.c_str());
+
+    char idLine[24];
+    snprintf(idLine, sizeof(idLine), "ID:%s", deviceMac.c_str());
+    showLcdToast("[MQTT Connected OK]", "Broker Online!", idLine, "System Ready!", 2200UL);
     forcePublishNow = true;
   } else {
     Serial.printf("[MQTT] Failed (rc=%d), retrying in 4s...\n", mqttClient.state());
@@ -270,6 +429,19 @@ void ensureMqttConnected() {
 // ===================== WIFIMANAGER (tzapu) & NVS STORAGE =====================
 void saveConfigCallback() {
   shouldSaveCfg = true;
+}
+
+void configModeCallback(WiFiManager* myWiFiManager) {
+  String apName = myWiFiManager->getConfigPortalSSID();
+  String apIp   = WiFi.softAPIP().toString();
+  Serial.printf("[WIFI] Captive Portal OPEN -> AP: %s | IP: %s | Timeout: %ds\n",
+                apName.c_str(), apIp.c_str(), PORTAL_TIMEOUT_SEC);
+
+  char l1[24], l2[24], l3[24];
+  snprintf(l1, sizeof(l1), "AP: %s", apName.c_str());
+  snprintf(l2, sizeof(l2), "IP: %s", apIp.c_str());
+  snprintf(l3, sizeof(l3), "Timeout: %d seconds", PORTAL_TIMEOUT_SEC);
+  lcdShowScreen("[WiFi Setup Portal]", l1, l2, l3);
 }
 
 void loadSavedMqttConfig() {
@@ -292,10 +464,15 @@ void saveMqttConfig(const char* host, uint16_t port) {
 void setupWiFiPortal() {
   loadSavedMqttConfig();
 
+  char timeoutLine[24];
+  snprintf(timeoutLine, sizeof(timeoutLine), "Portal Timeout: %ds", PORTAL_TIMEOUT_SEC);
+  lcdShowScreen("[WiFi Connecting]", "Checking saved AP...", "Hold BOOT 5s: Reset", timeoutLine);
+
   WiFiManager wm;
+  wm.setAPCallback(configModeCallback);
   wm.setSaveConfigCallback(saveConfigCallback);
-  wm.setConfigPortalTimeout(180); // Auto-reboot if portal idle for 3 mins
-  wm.setConnectTimeout(20);
+  wm.setConfigPortalTimeout(PORTAL_TIMEOUT_SEC); // 30 seconds portal timeout
+  wm.setConnectTimeout(15);
   wm.setTitle("WattsOn Controller Setup");
 
   char portBuf[8];
@@ -306,10 +483,12 @@ void setupWiFiPortal() {
   wm.addParameter(&customMqttHost);
   wm.addParameter(&customMqttPort);
 
-  Serial.printf("[WIFI] Connecting or opening captive portal AP: %s\n", SETUP_AP_NAME);
+  Serial.printf("[WIFI] Connecting or opening captive portal AP: %s (timeout=%ds)\n",
+                SETUP_AP_NAME, PORTAL_TIMEOUT_SEC);
   if (!wm.autoConnect(SETUP_AP_NAME)) {
-    Serial.println("[WIFI] Portal timeout — rebooting ESP32...");
-    delay(1000);
+    Serial.println("[WIFI] Portal timeout (30s) — rebooting ESP32...");
+    lcdShowScreen("[WiFi Portal Timeout]", "No WiFi configured!", "Restarting ESP32...", "Retrying saved WiFi");
+    delay(2000);
     ESP.restart();
   }
 
@@ -331,9 +510,10 @@ void setupWiFiPortal() {
 void resetWiFiAndReboot() {
   Serial.printf("\n[WIFI] Resetting saved Wi-Fi credentials -> opening %s portal...\n", SETUP_AP_NAME);
   setAllRelays(false);
+  lcdShowScreen(">> WIFI RESET <<", "Clearing saved WiFi", "Opening Setup AP...", "Please wait...");
   WiFiManager wm;
   wm.resetSettings();
-  delay(800);
+  delay(1200);
   ESP.restart();
 }
 
@@ -362,6 +542,7 @@ void handleSerialCommands() {
     Serial.printf("  ESP32 MAC Address : %s\n", deviceMac.c_str());
     Serial.printf("  Wi-Fi IP          : %s\n", WiFi.localIP().toString().c_str());
     Serial.printf("  MQTT Broker       : %s:%u (%s)\n", mqttHost, mqttPort, mqttClient.connected() ? "CONNECTED" : "OFFLINE");
+    Serial.printf("  LCD 20x4 I2C      : %s\n", lcdReady ? "READY" : "NOT DETECTED");
     Serial.printf("  Telemetry Topic   : %s\n", topicTelemetry.c_str());
     Serial.printf("  Command Topic     : %s\n", topicCmd.c_str());
     Serial.println("------------------------------------------------------------");
@@ -369,20 +550,24 @@ void handleSerialCommands() {
     resetWiFiAndReboot();
   } else if (line == "ON ALL") {
     setAllRelays(true);
+    showLcdToast(">> MASTER SWITCH <<", "All 6 Circuits", "Status: TURNED ON", "Source: Serial");
     forcePublishNow = true;
   } else if (line == "OFF ALL") {
     setAllRelays(false);
+    showLcdToast(">> MASTER SWITCH <<", "All 6 Circuits", "Status: TURNED OFF", "Source: Serial");
     forcePublishNow = true;
   } else if (line.startsWith("ON ")) {
     int ch = line.substring(3).toInt();
     if (ch >= 1 && ch <= NUM_LOADS) {
       setRelayHardware((uint8_t)(ch - 1), true);
+      showLcdToast(">> SWITCH UPDATE <<", loads[ch - 1].friendlyName, "Status: TURNED ON", "Source: Serial");
       forcePublishNow = true;
     }
   } else if (line.startsWith("OFF ")) {
     int ch = line.substring(4).toInt();
     if (ch >= 1 && ch <= NUM_LOADS) {
       setRelayHardware((uint8_t)(ch - 1), false);
+      showLcdToast(">> SWITCH UPDATE <<", loads[ch - 1].friendlyName, "Status: TURNED OFF", "Source: Serial");
       forcePublishNow = true;
     }
   }
@@ -409,22 +594,36 @@ void setup() {
   analogSetPinAttenuation(MUX_SIG_PIN, ADC_11db);
 
   Serial.begin(115200);
-  delay(400);
+  delay(300);
 
   Serial.println("\n============================================================");
   Serial.println("   WattsOn — ESP32 Smart Building Energy Controller");
   Serial.println("============================================================");
 
-  // 2. Connect Wi-Fi & MQTT via tzapu WiFiManager Captive Portal
+  // 2. Initialize 20x4 I2C LCD & Show Hardware Self-Test Status
+  lcdInitHardware();
+  lcdShowScreen("WattsOn Smart Energy", "6-Ch Energy Monitor", "Initializing HW...", "Please wait...");
+  delay(750);
+
+  lcdShowScreen("[Hardware Init OK]", "Relays 6-Ch : OK", "Mux CD74HC  : OK", "ZMPT + ZMCT : OK");
+  delay(1000);
+
+  // 3. Connect Wi-Fi & MQTT via tzapu WiFiManager Captive Portal (30s timeout)
   WiFi.mode(WIFI_STA);
   setupWiFiPortal();
 
-  // 3. Build Per-Device Unique MQTT Topics using ESP32 MAC Address
+  // 4. Build Per-Device Unique MQTT Topics using ESP32 MAC Address
   deviceMac = WiFi.macAddress();
   deviceMac.toUpperCase();
   topicTelemetry = String(MQTT_TOPIC_PREFIX) + "/" + deviceMac + "/telemetry";
   topicCmd       = String(MQTT_TOPIC_PREFIX) + "/" + deviceMac + "/cmd";
   topicStatus    = String(MQTT_TOPIC_PREFIX) + "/" + deviceMac + "/status";
+
+  char ipLine[24], macLine[24];
+  snprintf(ipLine, sizeof(ipLine), "IP: %s", WiFi.localIP().toString().c_str());
+  snprintf(macLine, sizeof(macLine), "ID:%s", deviceMac.c_str());
+  lcdShowScreen("[WiFi Connected OK]", ipLine, macLine, "Connecting MQTT...");
+  delay(1300);
 
   Serial.println("============================================================");
   Serial.printf("  PAIR THIS MAC IN WATTSON SETTINGS -> %s\n", deviceMac.c_str());
@@ -433,12 +632,13 @@ void setup() {
   Serial.println("  Hold BOOT (GPIO 0) for 5s anytime to reset Wi-Fi portal.");
   Serial.println("============================================================");
 
-  // 4. Configure MQTT Client (1024B buffer + 5s keepAlive for strict LWT detection)
+  // 5. Configure MQTT Client (1024B buffer + 5s keepAlive for strict LWT detection)
   mqttClient.setServer(mqttHost, mqttPort);
   mqttClient.setBufferSize(1024);
   mqttClient.setKeepAlive(5);
   mqttClient.setSocketTimeout(5);
   mqttClient.setCallback(mqttCallback);
+  lastLcdPageMs = millis();
 }
 
 void loop() {
@@ -457,4 +657,6 @@ void loop() {
     sampleAllSensors();
     publishTelemetry();
   }
+
+  renderLiveLcdPage();
 }

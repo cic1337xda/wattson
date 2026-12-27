@@ -24,7 +24,8 @@ Pengawal ini memantau **1× Rujukan Voltan Grid AC (`ZMPT101B`)** dan **6× Salu
 | 6 | **Sensor Arus ZMCT103C (5A/5mA)** | Pengukuran arus AC setiap litar (2 soket + 1 lampu bagi setiap bilik) |
 | 1 | **Multiplekser Analog CD74HC4067 (16-Ch)** | Menggabungkan 6 isyarat analog ZMCT103C ke 1 pin ADC1 (`GPIO 35`) |
 | 2 | **Perintang `10 kΩ` (1/4W, 1%)** | Pembahagi voltan bias DC (`~1.65 V`) pada pin `SIG` multiplekser |
-| 1 | **Modul Bekalan Kuasa Hi-Link 5V 2A (`HLK-10M05`)** | Penukar terasing AC 230V → DC 5V untuk ESP32 dan gegelung geganti |
+| 1 | **LCD Karakter I2C 20×4 (`PCF8574`)** | Status inisialisasi, SSID/IP portal, halaman telemetri & *toast* suis (`GPIO 21/22`) |
+| 1 | **Modul Bekalan Kuasa Hi-Link 5V 2A (`HLK-10M05`)** | Penukar terasing AC 230V → DC 5V untuk ESP32, gegelung geganti & LCD |
 
 ---
 

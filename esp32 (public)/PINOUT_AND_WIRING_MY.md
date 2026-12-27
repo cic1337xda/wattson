@@ -63,6 +63,17 @@ MUX (SIG) ─────────┼─────────► ESP32 GPI
 
 ---
 
+## 3B. Paparan LCD I2C 20×4 (Modul `PCF8574`)
+
+| Pin LCD I2C | Sambung Ke | Nota |
+| :---: | :--- | :--- |
+| `VCC` | Hi-Link `+5V` (atau ESP32 `VIN`) | Bekalan lampu latar & kontras 5V |
+| `GND` | `GND` Sepunya | Bumi sepunya bersama ESP32 |
+| `SDA` | ESP32 `GPIO 21` | Data I2C perkakasan lalai ESP32 (auto-kesan `0x27` atau `0x3F`) |
+| `SCL` | ESP32 `GPIO 22` | Jam I2C perkakasan lalai ESP32 |
+
+---
+
 ## 4. Agihan Bekalan Kuasa (Hi-Link 5V 2A — Pendawaian *Star*)
 
 Gunakan **Pendawaian *Star*** terus dari terminal output Hi-Link 5V 2A supaya lonjakan arus gegelung geganti tidak menyebabkan ESP32 ter-*reset*:

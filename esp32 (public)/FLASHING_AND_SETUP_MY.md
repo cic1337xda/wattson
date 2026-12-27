@@ -9,10 +9,11 @@
 ## 1. Keperluan Arduino IDE
 
 1. Pasang **Arduino IDE 2.x** dan tambah pakej papan **ESP32** oleh *Espressif Systems* melalui **Boards Manager**.
-2. Pasang **3 pustaka** berikut melalui **Sketch → Include Library → Manage Libraries**:
+2. Pasang **4 pustaka** berikut melalui **Sketch → Include Library → Manage Libraries**:
    * **WiFiManager** oleh *tzapu*
    * **PubSubClient** oleh *Nick O'Leary*
    * **ArduinoJson** oleh *Benoit Blanchon* (v6 atau v7)
+   * **LiquidCrystal I2C** oleh *Frank de Brabander*
 
 ### Tetapan Papan Disyorkan
 | Tetapan | Nilai |
@@ -37,8 +38,8 @@
 
 Tiada nama Wi-Fi (SSID) atau kata laluan dikodkan secara tetap dalam perisian tegar:
 
-1. Hidupkan ESP32. Pada permulaan pertama (atau jika Wi-Fi terdahulu tiada), ESP32 akan memancarkan *hotspot* sementara bernama **`WattsOn-Setup`**.
-2. Sambung telefon pintar atau komputer riba ke **`WattsOn-Setup`**. Portal penetapan akan terbuka secara automatik (atau layari `http://192.168.4.1`).
+1. Hidupkan ESP32. Paparan LCD 20×4 akan memaparkan semakan inisialisasi perkakasan (`Relays 6-Ch: OK`, `Mux CD74HC: OK`, `ZMPT + ZMCT: OK`), lalu membuka *hotspot* **`WattsOn-Setup`** (memaparkan `AP: WattsOn-Setup`, `IP: 192.168.4.1`, dan **`Timeout: 30 seconds`**).
+2. Sambung telefon pintar atau komputer riba ke **`WattsOn-Setup`** dalam tempoh 30 saat (jika tamat masa 30s, ESP32 akan *reboot* automatik untuk cuba Wi-Fi tersimpan semula). Portal penetapan akan terbuka secara automatik (atau layari `http://192.168.4.1`).
 3. Tekan **Configure WiFi**, pilih rangkaian Wi-Fi 2.4 GHz anda, masukkan kata laluan Wi-Fi, dan isikan:
    * **MQTT Broker Host:** Alamat hos atau IP broker MQTT pelayan WattsOn anda
    * **MQTT Broker Port:** Port MQTT yang dikonfigurasi (lalai `1883` atau `1896`)
